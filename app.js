@@ -829,9 +829,10 @@
       if (btn) renderReviewCards(btn.dataset.filter);
     });
 
-    // About / Guide / Privacy Modals
+    // About / Guide / Help / Privacy Modals
     $("btn-open-about").addEventListener("click", () => openModal("modal-about"));
     $("btn-open-guide").addEventListener("click", () => openModal("modal-guide"));
+    $("btn-open-help").addEventListener("click", () => openModal("modal-help"));
     $("btn-open-privacy").addEventListener("click", () => openModal("modal-privacy"));
     document.querySelectorAll("[data-open-modal]").forEach((btn) => {
       btn.addEventListener("click", () => openModal(btn.dataset.openModal));

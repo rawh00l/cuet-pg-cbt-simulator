@@ -20,6 +20,7 @@
       <div class="lobby-header-actions">
         <button id="btn-open-about" class="btn btn-nav">About</button>
         <button id="btn-open-guide" class="btn btn-nav">How to Use</button>
+        <button id="btn-open-help" class="btn btn-nav">Help &amp; Support</button>
         <button id="btn-open-privacy" class="btn btn-nav">Privacy &amp; Disclaimer</button>
         <button id="btn-open-importer" class="btn btn-primary">+ Import / Paste Questions</button>
       </div>
@@ -138,11 +139,13 @@
 
     <footer class="app-footer">
       <div class="app-footer-inner">
-        <span>CUET PG (SCQP09) CBT Simulator &bull; 100% Client-Side &amp; Offline-Capable</span>
+        <span>CUET PG (SCQP09) CBT Simulator v1.0.0 &bull; 100% Client-Side</span>
         <div class="footer-links">
           <button type="button" class="footer-link-btn" data-open-modal="modal-about">About</button>
           <span>&bull;</span>
           <button type="button" class="footer-link-btn" data-open-modal="modal-guide">How to Use</button>
+          <span>&bull;</span>
+          <button type="button" class="footer-link-btn" data-open-modal="modal-help">Help &amp; Support</button>
           <span>&bull;</span>
           <button type="button" class="footer-link-btn" data-open-modal="modal-privacy">Privacy Policy &amp; Disclaimer</button>
         </div>
@@ -684,6 +687,44 @@ Explanation: Long processes can starve when shorter jobs keep arriving.</code></
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" data-close="modal-privacy">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HELP & SUPPORT ==================== -->
+  <div id="modal-help" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Help, FAQs &amp; Support</h3>
+        <button class="modal-close" data-close="modal-help">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall info-prose">
+        <h4>Contact &amp; Support</h4>
+        <p>
+          Need help, found a bug, or want to suggest a feature or question-set improvement? Reach out anytime:
+        </p>
+        <ul>
+          <li><strong>Maintainer:</strong> Rahul Patel</li>
+          <li><strong>Support Email:</strong> <a href="mailto:pr918120@gmail.com?subject=CUET%20PG%20CBT%20Simulator%20Support">pr918120@gmail.com</a></li>
+          <li><strong>Version:</strong> v1.0.0 (MIT License)</li>
+        </ul>
+        <p class="muted-text">When reporting a bug, please include your browser name, steps to reproduce, and (if relevant) a sample of the imported JSON/text.</p>
+
+        <h4>Frequently Asked Questions (FAQs)</h4>
+        <ul>
+          <li><strong>Why was my clicked option not saved when I switched questions?</strong><br />
+          This simulator enforces the real NTA CBT rule: selecting a radio option does not lock your answer until you click <em>Save &amp; Next</em>, <em>Save &amp; Mark for Review</em>, or <em>Mark for Review &amp; Next</em>.</li>
+          <li><strong>Why do Next &gt;&gt; and &lt;&lt; Back stay inside one subject?</strong><br />
+          When a specific stream tab is selected, navigation is scoped to that stream. Click <em>All Questions</em> to step through the entire paper sequentially.</li>
+          <li><strong>Where are my imported sets and scores saved?</strong><br />
+          Everything is stored locally in your browser's <code>localStorage</code>. Clearing browser site data will erase saved sets and history (use <em>Export Set JSON</em> to back up sets).</li>
+          <li><strong>What if a question has no answer key yet?</strong><br />
+          Questions with <code>correctIndex: null</code> are recorded safely without any <code>-1</code> negative penalty.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-help">Close</button>
       </div>
     </div>
   </div>

@@ -86,7 +86,8 @@ node --check app.js
 
 ---
 
-## Documentation & Legal
+## Documentation, Support & Legal
 - **[User & Authoring Guide](GUIDE.md)** — Detailed walkthrough for CBT rules and JSON/plain-text question formatting.
 - **[Privacy Policy & Legal Disclaimer](PRIVACY.md)** — Zero data collection guarantees, non-affiliation notice, and copyright guidelines.
+- **Support / Contact:** Rahul Patel — `pr918120@gmail.com`
 - **[License](LICENSE)** — MIT License.
