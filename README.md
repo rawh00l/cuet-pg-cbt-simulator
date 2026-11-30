@@ -1,11 +1,11 @@
-# CUET PG (SCQP09) — NTA CBT Exam Simulator & Multi-Page OCR Suite
+# CUET PG (SCQP09) — NTA CBT Exam Simulator
 
 [![CI](https://github.com/USERNAME/cuet-pg-cbt-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/USERNAME/cuet-pg-cbt-simulator/actions/workflows/ci.yml)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen)
 ![Client Side](https://img.shields.io/badge/Architecture-100%25%20Client--Side-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-A production-grade, zero-dependency, offline-capable **Computer-Based Test (CBT) Simulator** modeled faithfully on the **National Testing Agency (NTA) / TCS iON** examination interface for **CUET PG Computer Science & Information Technology (`SCQP09`)**, paired with an optional **Windows Multi-Page Screen & Image OCR Extractor** utility.
+A production-grade, zero-dependency, offline-capable **Computer-Based Test (CBT) Simulator** modeled faithfully on the **National Testing Agency (NTA) / TCS iON** examination interface for **CUET PG Computer Science & Information Technology (`SCQP09`)** and custom MCQ practice sets.
 
 > **Disclaimer:** Independent open-source educational practice tool. **Not affiliated with or endorsed by NTA, CUET, UGC, or TCS iON.** See [PRIVACY.md](PRIVACY.md).
 
@@ -34,12 +34,6 @@ A production-grade, zero-dependency, offline-capable **Computer-Based Test (CBT)
 ### 3. Built-In Question Importer
 - Paste **plain-text MCQs** or upload/export **JSON** question banks directly in the browser (stored in your browser's `localStorage`).
 - Includes an original **15-question SCQP09 Demo Set** (`sets/sample-scqp09.js`) and a schema template (`sets/template.json`).
-
-### 4. Companion Tool: Windows Multi-Page Screen & Image OCR
-Located in [`tools/multi-page-ocr/`](tools/multi-page-ocr/):
-- Uses Microsoft's built-in **`Windows.Media.Ocr`** engine offline (no external OCR downloads).
-- Captures multiple slides or scrolling online PDF pages automatically (`Auto-detect end` supported) or via manual snap / image queue.
-- Applies **2x Bicubic upscaling**, **Y/X coordinate layout sorting**, and **repeated header/watermark filtering**, copying combined text straight to the Clipboard.
 
 ---
 
@@ -73,10 +67,6 @@ cuet-pg-cbt/
 │   └── template.json             # JSON schema template for custom question banks
 ├── tests/
 │   └── engine.test.mjs           # Node.js unit tests for engine, scoring & parser
-├── tools/
-│   └── multi-page-ocr/
-│       ├── MultiPageOCR.ps1      # Windows GUI for multi-page screen/image batch OCR
-│       └── ocr-core.ps1          # WinRT OCR bridge, 2x upscaling & layout sorting
 ├── README.md
 ├── GUIDE.md                      # Detailed user & question-authoring guide
 ├── PRIVACY.md                    # Privacy policy, non-affiliation & copyright disclaimer
@@ -97,6 +87,6 @@ node --check app.js
 ---
 
 ## Documentation & Legal
-- **[User & Authoring Guide](GUIDE.md)** — Detailed walkthrough for CBT rules, JSON/plain-text question formatting, and the Windows OCR tool.
+- **[User & Authoring Guide](GUIDE.md)** — Detailed walkthrough for CBT rules and JSON/plain-text question formatting.
 - **[Privacy Policy & Legal Disclaimer](PRIVACY.md)** — Zero data collection guarantees, non-affiliation notice, and copyright guidelines.
 - **[License](LICENSE)** — MIT License.

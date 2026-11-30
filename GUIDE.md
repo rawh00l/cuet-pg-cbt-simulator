@@ -68,21 +68,3 @@ See [`sets/template.json`](sets/template.json):
 }
 ```
 > **Tip:** Set `"correctIndex": null` if a question does not yet have a verified answer key — the simulator records your response without applying a false `-1` penalty.
-
----
-
-## 3. Using the Windows Multi-Page Screen OCR Tool
-
-Run [`tools/multi-page-ocr/MultiPageOCR.ps1`](tools/multi-page-ocr/MultiPageOCR.ps1) on Windows 10/11:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "tools\multi-page-ocr\MultiPageOCR.ps1"
-```
-
-### Workflow for Multi-Page Slides / Online Viewers
-1. Open your slides or document in your browser and zoom out slightly (`Ctrl + -`) so one full page fits comfortably.
-2. In **Multi-Page Screen OCR**, click **Select Slide / PDF Area** and drag a rectangle over the content area.
-3. Set **Pages** (or check **Auto-detect total pages**) and pick a **Next-Page Action** (`Page Down`, `Right Arrow`, `Spacebar`, or `Mouse Wheel Scroll Down`).
-4. Click **Start Auto-Capture + OCR (3s delay)** and switch to your browser within 3 seconds.
-5. Wait for capture + OCR to finish — all extracted text is placed in the output box and automatically copied to your Clipboard.
-6. If any pages contain diagrams or complex math formulas, check the saved PNGs inside `tools/multi-page-ocr/captures/`.

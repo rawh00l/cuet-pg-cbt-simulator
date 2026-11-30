@@ -2,10 +2,6 @@
 sets/cuet-pg-mock-*.js
 sets/local-index.js
 
-# Local OCR screen captures (may contain third-party content)
-tools/multi-page-ocr/captures/
-captures/
-
 # OS & editor junk
 .DS_Store
 Thumbs.db

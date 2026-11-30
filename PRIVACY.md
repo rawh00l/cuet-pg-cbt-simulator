@@ -9,7 +9,7 @@
 - **No Backend / No Data Transmission:** The web simulator runs 100% client-side in your browser. It does not communicate with any backend server, analytics service, telemetry endpoint, or advertising network.
 - **Local Storage Only:** Candidate details (name, roll number), ongoing test sessions, attempt histories, and custom imported question sets are stored exclusively inside your browser's `localStorage` on your device. Nothing is uploaded or shared. You may delete this data anytime from the Lobby or your browser's site data settings.
 - **No Cookies / Tracking:** This application does not set tracking cookies or fingerprint users.
-- **Windows Companion OCR Tool:** The optional scripts in `tools/multi-page-ocr/` run completely offline using Microsoft's built-in `Windows.Media.Ocr` WinRT API. Any captured screenshots (`captures/`) and extracted text stay strictly on your local computer.
+- **Zero External Network Calls:** Works completely offline once loaded.
 
 ---
 
