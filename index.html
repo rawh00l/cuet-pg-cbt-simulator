@@ -18,10 +18,18 @@
         </div>
       </div>
       <div class="lobby-header-actions">
-        <button id="btn-open-about" class="btn btn-nav">About</button>
-        <button id="btn-open-guide" class="btn btn-nav">How to Use</button>
-        <button id="btn-open-help" class="btn btn-nav">Help &amp; Support</button>
-        <button id="btn-open-privacy" class="btn btn-nav">Privacy &amp; Disclaimer</button>
+        <div class="dropdown-wrap" id="lobby-menu-wrap">
+          <button id="btn-lobby-menu" type="button" class="btn btn-nav" aria-haspopup="true" aria-expanded="false">
+            Menu &#9662;
+          </button>
+          <div id="lobby-menu-dropdown" class="dropdown-menu hidden" role="menu">
+            <button type="button" class="dropdown-item" data-open-modal="modal-about">About</button>
+            <button type="button" class="dropdown-item" data-open-modal="modal-guide">How to Use</button>
+            <button type="button" class="dropdown-item" data-open-modal="modal-help">Help &amp; Support</button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" data-open-modal="modal-privacy">Privacy Policy &amp; Disclaimer</button>
+          </div>
+        </div>
         <button id="btn-open-importer" class="btn btn-primary">+ Import / Paste Questions</button>
       </div>
     </header>

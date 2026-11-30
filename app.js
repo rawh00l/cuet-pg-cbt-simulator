@@ -829,13 +829,27 @@
       if (btn) renderReviewCards(btn.dataset.filter);
     });
 
-    // About / Guide / Help / Privacy Modals
-    $("btn-open-about").addEventListener("click", () => openModal("modal-about"));
-    $("btn-open-guide").addEventListener("click", () => openModal("modal-guide"));
-    $("btn-open-help").addEventListener("click", () => openModal("modal-help"));
-    $("btn-open-privacy").addEventListener("click", () => openModal("modal-privacy"));
+    // Header Menu Dropdown & About / Guide / Help / Privacy Modals
+    const menuBtn = $("btn-lobby-menu");
+    const menuDrop = $("lobby-menu-dropdown");
+    const closeMenu = () => {
+      menuDrop.classList.add("hidden");
+      menuBtn.setAttribute("aria-expanded", "false");
+    };
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = menuDrop.classList.contains("hidden");
+      menuDrop.classList.toggle("hidden", !willOpen);
+      menuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#lobby-menu-wrap")) closeMenu();
+    });
     document.querySelectorAll("[data-open-modal]").forEach((btn) => {
-      btn.addEventListener("click", () => openModal(btn.dataset.openModal));
+      btn.addEventListener("click", () => {
+        closeMenu();
+        openModal(btn.dataset.openModal);
+      });
     });
 
     // Importer Modal
@@ -866,6 +880,7 @@
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        closeMenu();
         document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden"));
       }
     });
