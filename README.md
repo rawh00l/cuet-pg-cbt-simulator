@@ -1,9 +1,11 @@
 # CUET PG (SCQP09) — NTA CBT Exam Simulator
 
-[![CI](https://github.com/USERNAME/cuet-pg-cbt-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/USERNAME/cuet-pg-cbt-simulator/actions/workflows/ci.yml)
+[![CI](https://github.com/rawh00l/cuet-pg-cbt-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/rawh00l/cuet-pg-cbt-simulator/actions/workflows/ci.yml)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen)
 ![Client Side](https://img.shields.io/badge/Architecture-100%25%20Client--Side-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+**Live Demo:** **[https://rawh00l.github.io/cuet-pg-cbt-simulator/](https://rawh00l.github.io/cuet-pg-cbt-simulator/)**
 
 A production-grade, zero-dependency, offline-capable **Computer-Based Test (CBT) Simulator** modeled faithfully on the **National Testing Agency (NTA) / TCS iON** examination interface for **CUET PG Computer Science & Information Technology (`SCQP09`)** and custom MCQ practice sets.
 
