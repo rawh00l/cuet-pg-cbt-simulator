@@ -1,0 +1,18 @@
+{
+  "title": "My CUET PG SCQP09 Custom Test",
+  "subjectCode": "SCQP09",
+  "subjectName": "Computer Science and Information Technology",
+  "durationMinutes": 90,
+  "positiveMarks": 4,
+  "negativeMarks": 1,
+  "questions": [
+    {
+      "id": 1,
+      "section": "Digital Logic",
+      "question": "How many 2-to-1 multiplexers are required to implement a 16-to-1 multiplexer?",
+      "options": ["8", "15", "16", "4"],
+      "correctIndex": 1,
+      "explanation": "An n-to-1 MUX requires (n - 1) 2-to-1 MUXes. Thus 16 - 1 = 15."
+    }
+  ]
+}

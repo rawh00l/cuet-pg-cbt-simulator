@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CUET PG (SCQP09) — NTA CBT Exam Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== VIEW 1: SETUP & TEST LOBBY ==================== -->
+  <div id="view-lobby" class="view active">
+    <header class="lobby-header">
+      <div class="lobby-brand">
+        <div class="nta-emblem">NTA</div>
+        <div>
+          <h1>CUET PG Computer Science &amp; IT (SCQP09)</h1>
+          <p class="subtitle">Real-Exam NTA / TCS iON Simulated CBT Environment</p>
+        </div>
+      </div>
+      <div class="lobby-header-actions">
+        <button id="btn-open-about" class="btn btn-nav">About</button>
+        <button id="btn-open-guide" class="btn btn-nav">How to Use</button>
+        <button id="btn-open-privacy" class="btn btn-nav">Privacy &amp; Disclaimer</button>
+        <button id="btn-open-importer" class="btn btn-primary">+ Import / Paste Questions</button>
+      </div>
+    </header>
+
+    <main class="lobby-container">
+      <section class="lobby-grid">
+        <!-- Left Column: Test Selection & Candidate Config -->
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Select Question Set &amp; Candidate Details</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="select-test-set">Available Question Sets</label>
+              <select id="select-test-set" class="form-control"></select>
+              <div id="set-meta-box" class="set-meta-box"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="input-candidate-name">Candidate Name</label>
+                <input id="input-candidate-name" type="text" class="form-control" value="Candidate" placeholder="Enter your name" />
+              </div>
+              <div class="form-group">
+                <label for="input-roll-no">Application / Roll No.</label>
+                <input id="input-roll-no" type="text" class="form-control" value="263510004219" placeholder="Roll number" />
+              </div>
+            </div>
+
+            <div class="form-row three-col">
+              <div class="form-group">
+                <label for="input-duration">Duration (Minutes)</label>
+                <input id="input-duration" type="number" min="1" max="300" class="form-control" value="90" />
+              </div>
+              <div class="form-group">
+                <label for="input-pos-marks">Correct Marks (+)</label>
+                <input id="input-pos-marks" type="number" min="0" step="0.5" class="form-control" value="4" />
+              </div>
+              <div class="form-group">
+                <label for="input-neg-marks">Wrong Penalty (-)</label>
+                <input id="input-neg-marks" type="number" min="0" step="0.25" class="form-control" value="1" />
+              </div>
+            </div>
+
+            <div class="checkbox-grid">
+              <label class="checkbox-item">
+                <input id="chk-shuffle-q" type="checkbox" />
+                <span>Shuffle Questions</span>
+              </label>
+              <label class="checkbox-item">
+                <input id="chk-shuffle-opt" type="checkbox" />
+                <span>Shuffle Options</span>
+              </label>
+              <label class="checkbox-item">
+                <input id="chk-show-topic" type="checkbox" />
+                <span>Show Topic Tag During Exam</span>
+              </label>
+              <label class="checkbox-item">
+                <input id="chk-fullscreen-start" type="checkbox" />
+                <span>Auto-Enter Fullscreen on Start</span>
+              </label>
+            </div>
+
+            <div class="lobby-actions">
+              <button id="btn-proceed-instructions" class="btn btn-success btn-lg">
+                Proceed to Exam Instructions &rarr;
+              </button>
+              <button id="btn-resume-saved" class="btn btn-warning hidden">
+                Resume Ongoing Attempt
+              </button>
+              <button id="btn-export-set" class="btn btn-outline" title="Download selected question set as JSON">
+                Export Set JSON
+              </button>
+              <button id="btn-delete-set" class="btn btn-danger-outline hidden" title="Delete custom imported set">
+                Delete Set
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Official Pattern & Recent Attempts -->
+        <div class="lobby-side">
+          <div class="card">
+            <div class="card-header">
+              <h2>SCQP09 Official Pattern Reference</h2>
+            </div>
+            <div class="card-body">
+              <ul class="pattern-list">
+                <li><strong>Paper Code:</strong> SCQP09 (Computer Science &amp; IT)</li>
+                <li><strong>Total Questions:</strong> 75 Domain-Specific MCQs</li>
+                <li><strong>Duration:</strong> 90 Minutes (1 Hour 30 Minutes)</li>
+                <li><strong>Marking Scheme:</strong> +4 Correct, -1 Incorrect, 0 Unattempted</li>
+                <li><strong>Interface:</strong> Authentic NTA CBT Palette &amp; Controls</li>
+              </ul>
+              <div class="tip-box">
+                <strong>Quick Start:</strong> Pick a question set, click <em>Proceed to Exam Instructions</em>, or click <em>"+ Import / Paste Questions"</em> to load your own MCQs (plain text or JSON). See <strong>How to Use</strong> for the bundled Windows OCR tool.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header row-between">
+              <h2>Recent Attempts</h2>
+              <button id="btn-clear-history" class="btn btn-xs btn-outline">Clear</button>
+            </div>
+            <div class="card-body">
+              <div id="attempt-history-list" class="history-list">
+                <p class="muted-text">No attempts recorded yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="app-footer-inner">
+        <span>CUET PG (SCQP09) CBT Simulator &bull; 100% Client-Side &amp; Offline-Capable</span>
+        <div class="footer-links">
+          <button type="button" class="footer-link-btn" data-open-modal="modal-about">About</button>
+          <span>&bull;</span>
+          <button type="button" class="footer-link-btn" data-open-modal="modal-guide">How to Use</button>
+          <span>&bull;</span>
+          <button type="button" class="footer-link-btn" data-open-modal="modal-privacy">Privacy Policy &amp; Disclaimer</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 2: NTA INSTRUCTIONS SCREEN ==================== -->
+  <div id="view-instructions" class="view">
+    <header class="nta-top-banner">
+      <div class="nta-banner-left">
+        <span class="nta-logo-pill">NTA</span>
+        <span>CUET (PG) — Computer Based Test (CBT) Simulator</span>
+      </div>
+      <div class="nta-banner-right">
+        <span id="inst-subject-label">Subject: SCQP09 - Computer Science &amp; IT</span>
+      </div>
+    </header>
+
+    <div class="instructions-shell">
+      <div class="instructions-main">
+        <div class="instructions-title-bar">
+          <h2>General Instructions</h2>
+          <button id="btn-back-lobby" class="btn btn-outline btn-sm">&larr; Back to Setup</button>
+        </div>
+
+        <div class="instructions-content">
+          <h3>Please read the instructions carefully</h3>
+          <ol class="inst-list">
+            <li>Total duration of examination is <strong id="inst-duration">90</strong> minutes. Total questions: <strong id="inst-total-q">75</strong>.</li>
+            <li>The clock will be set at the server. The countdown timer in the top right corner of screen will display the remaining time available for you to complete the examination. When the timer reaches zero, the examination will end by itself.</li>
+            <li>The Question Palette displayed on the right side of screen will show the status of each question using one of the following symbols:
+              <table class="legend-table">
+                <tbody>
+                  <tr>
+                    <td><span class="q-badge status-not-visited">1</span></td>
+                    <td>You have not visited the question yet.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="q-badge status-not-answered">2</span></td>
+                    <td>You have not answered the question.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="q-badge status-answered">3</span></td>
+                    <td>You have answered the question.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="q-badge status-marked">4</span></td>
+                    <td>You have NOT answered the question, but have marked the question for review.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="q-badge status-answered-marked">5</span></td>
+                    <td>The question(s) "Answered and Marked for Review" will be considered for evaluation.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </li>
+            <li><strong>Marking Scheme:</strong> Each correct answer carries <strong id="inst-pos-marks">+4</strong> mark(s) and each incorrect answer carries a negative penalty of <strong id="inst-neg-marks">-1</strong> mark(s). Unanswered questions receive 0 marks.</li>
+            <li><strong>Navigating to a Question:</strong>
+              <ul>
+                <li>Click on the question number in the Question Palette at the right of your screen to go to that numbered question directly.</li>
+                <li>Click on <strong>Save &amp; Next</strong> to save your answer for the current question and then go to the next question.</li>
+                <li>Click on <strong>Mark for Review &amp; Next</strong> to mark it for review and move to the next question (if an option is selected, it is saved as <em>Answered &amp; Marked for Review</em>).</li>
+                <li>Click on <strong>Save &amp; Mark for Review</strong> to explicitly save your selected option and mark it for review.</li>
+              </ul>
+            </li>
+            <li><strong>Changing an Answer:</strong> To deselect your chosen answer, click on the button of the chosen option again or click on the <strong>Clear Response</strong> button.</li>
+          </ol>
+
+          <div class="declaration-box">
+            <label class="declaration-label">
+              <input id="chk-agree-inst" type="checkbox" />
+              <span>
+                I have read and understood the instructions. All computer hardware allotted to me are in proper working condition. I declare that I am not in possession of any prohibited gadget / material and agree to abide by the examination rules.
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="instructions-footer">
+          <button id="btn-start-exam" class="btn btn-primary btn-lg" disabled>
+            I am ready to begin
+          </button>
+        </div>
+      </div>
+
+      <aside class="instructions-candidate-panel">
+        <div class="candidate-avatar-large">
+          <svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
+            <circle cx="32" cy="24" r="14" fill="#cbd5e1" />
+            <path d="M10 58c0-12.2 9.8-20 22-20s22 7.8 22 20" fill="#cbd5e1" />
+          </svg>
+        </div>
+        <div class="candidate-meta-item">
+          <span class="label">Candidate Name</span>
+          <strong id="inst-cand-name">Candidate</strong>
+        </div>
+        <div class="candidate-meta-item">
+          <span class="label">Roll Number</span>
+          <strong id="inst-cand-roll">263510004219</strong>
+        </div>
+        <div class="candidate-meta-item">
+          <span class="label">Exam Code</span>
+          <strong id="inst-exam-code">SCQP09</strong>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 3: LIVE NTA CBT EXAM INTERFACE ==================== -->
+  <div id="view-exam" class="view">
+    <!-- Top Bar 1: Exam Identity & Utilities -->
+    <header class="exam-top-bar">
+      <div class="exam-brand">
+        <span class="nta-logo-pill">NTA</span>
+        <div class="exam-title-wrap">
+          <span class="exam-name" id="exam-header-title">CUET PG — SCQP09 Computer Science &amp; IT</span>
+        </div>
+      </div>
+      <div class="exam-top-controls">
+        <button id="btn-question-paper" class="btn-topbar">Question Paper</button>
+        <button id="btn-exam-instructions" class="btn-topbar">Instructions</button>
+        <button id="btn-toggle-fullscreen" class="btn-topbar">Fullscreen</button>
+      </div>
+    </header>
+
+    <!-- Top Bar 2: Section Tabs & Countdown Timer -->
+    <div class="exam-sub-bar">
+      <div id="exam-section-tabs" class="section-tabs">
+        <!-- Dynamically populated section pills -->
+      </div>
+      <div class="timer-panel">
+        <span class="timer-label">Time Left:</span>
+        <span id="exam-timer" class="timer-clock">01:30:00</span>
+      </div>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <div class="exam-workspace">
+      <!-- Left: Question Panel -->
+      <section class="question-pane">
+        <div class="question-header-bar">
+          <div class="q-header-left">
+            <span class="q-number-label" id="q-number-label">Question No. 1</span>
+            <span id="q-topic-pill" class="q-topic-pill hidden"></span>
+            <span id="q-unsaved-pill" class="q-unsaved-pill hidden" title="NTA rule: click Save &amp; Next or Mark for Review to lock this answer">Unsaved choice — click Save &amp; Next</span>
+          </div>
+          <div class="q-header-right">
+            <span class="q-type-tag">MCQ</span>
+            <span class="q-marks-tag" id="q-marks-tag">Marks: +4 | -1</span>
+          </div>
+        </div>
+
+        <div class="question-scroll-area">
+          <div id="q-stem" class="q-stem"></div>
+          <div id="q-options" class="q-options"></div>
+        </div>
+
+        <!-- NTA Action Footer -->
+        <footer class="question-action-bar">
+          <div class="action-group-left">
+            <button id="btn-save-next" class="btn-nta btn-nta-green">Save &amp; Next</button>
+            <button id="btn-clear-response" class="btn-nta btn-nta-neutral">Clear Response</button>
+            <button id="btn-save-mark" class="btn-nta btn-nta-amber">Save &amp; Mark for Review</button>
+            <button id="btn-mark-next" class="btn-nta btn-nta-blue">Mark for Review &amp; Next</button>
+          </div>
+          <div class="action-group-right">
+            <button id="btn-prev-q" class="btn-nta btn-nta-outline">&lt;&lt; Back</button>
+            <button id="btn-next-q" class="btn-nta btn-nta-outline">Next &gt;&gt;</button>
+            <button id="btn-submit-exam" class="btn-nta btn-nta-submit">Submit</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Collapse Toggle Handle -->
+      <button id="btn-toggle-sidebar" class="sidebar-collapse-btn" title="Toggle Question Palette">
+        &rsaquo;
+      </button>
+
+      <!-- Right: Candidate Info, Legend Counts, Question Palette -->
+      <aside id="exam-sidebar" class="exam-sidebar">
+        <div class="sidebar-candidate-box">
+          <div class="sidebar-avatar">
+            <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+              <circle cx="24" cy="18" r="10" fill="#94a3b8" />
+              <path d="M8 44c0-9 7.2-15 16-15s16 6 16 15" fill="#94a3b8" />
+            </svg>
+          </div>
+          <div class="sidebar-cand-details">
+            <div class="cand-name" id="sidebar-cand-name">Candidate</div>
+            <div class="cand-roll" id="sidebar-cand-roll">263510004219</div>
+          </div>
+        </div>
+
+        <div class="palette-legend-grid">
+          <div class="legend-cell">
+            <span class="q-badge status-answered" id="cnt-answered">0</span>
+            <span>Answered</span>
+          </div>
+          <div class="legend-cell">
+            <span class="q-badge status-not-answered" id="cnt-not-answered">0</span>
+            <span>Not Answered</span>
+          </div>
+          <div class="legend-cell">
+            <span class="q-badge status-not-visited" id="cnt-not-visited">0</span>
+            <span>Not Visited</span>
+          </div>
+          <div class="legend-cell">
+            <span class="q-badge status-marked" id="cnt-marked">0</span>
+            <span>Marked for Review</span>
+          </div>
+          <div class="legend-cell legend-cell-full">
+            <span class="q-badge status-answered-marked" id="cnt-answered-marked">0</span>
+            <span>Answered &amp; Marked for Review (Evaluated)</span>
+          </div>
+        </div>
+
+        <div class="palette-section-header" id="palette-section-title">
+          Choose a Question
+        </div>
+
+        <div id="question-palette-grid" class="question-palette-grid">
+          <!-- Question buttons rendered dynamically -->
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 4: RESULT & ANALYTICS SCREEN ==================== -->
+  <div id="view-result" class="view">
+    <header class="lobby-header">
+      <div class="lobby-brand">
+        <div class="nta-emblem">NTA</div>
+        <div>
+          <h1>Exam Performance &amp; Scorecard</h1>
+          <p class="subtitle" id="result-subtitle">SCQP09 — Computer Science &amp; IT</p>
+        </div>
+      </div>
+      <div class="lobby-header-actions">
+        <button id="btn-print-scorecard" class="btn btn-nav">Print / Save PDF</button>
+        <button id="btn-download-result" class="btn btn-nav">Export Result JSON</button>
+        <button id="btn-retake-exam" class="btn btn-primary">Retake Test</button>
+        <button id="btn-result-home" class="btn btn-outline">Back to Lobby</button>
+      </div>
+    </header>
+
+    <main class="result-container">
+      <!-- Top KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-primary">
+          <div class="kpi-label">Net Score</div>
+          <div class="kpi-value" id="res-score">0 / 0</div>
+          <div class="kpi-sub" id="res-percentage">0%</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">Correct</div>
+          <div class="kpi-value" id="res-correct">0</div>
+          <div class="kpi-sub" id="res-pos-total">+0 marks</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-label">Incorrect</div>
+          <div class="kpi-value" id="res-incorrect">0</div>
+          <div class="kpi-sub" id="res-neg-total">-0 marks</div>
+        </div>
+        <div class="kpi-card kpi-gray">
+          <div class="kpi-label">Unattempted</div>
+          <div class="kpi-value" id="res-unattempted">0</div>
+          <div class="kpi-sub">0 marks</div>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-label">Accuracy &amp; Time</div>
+          <div class="kpi-value" id="res-accuracy">0%</div>
+          <div class="kpi-sub" id="res-time-taken">Time: 00:00</div>
+        </div>
+      </section>
+
+      <!-- Section / Topic Breakdown -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Section / Topic-wise Analysis</h2>
+        </div>
+        <div class="card-body table-wrap">
+          <table class="analytics-table">
+            <thead>
+              <tr>
+                <th>Section / Topic</th>
+                <th>Total</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Skipped</th>
+                <th>Accuracy</th>
+                <th>Score</th>
+                <th>Avg Time / Q</th>
+              </tr>
+            </thead>
+            <tbody id="res-topic-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Detailed Question Review -->
+      <section class="card">
+        <div class="card-header row-between wrap-gap">
+          <h2>Question-by-Question Review &amp; Solutions</h2>
+          <div class="filter-pills" id="review-filters">
+            <button class="filter-pill active" data-filter="all">All</button>
+            <button class="filter-pill" data-filter="correct">Correct</button>
+            <button class="filter-pill" data-filter="incorrect">Incorrect</button>
+            <button class="filter-pill" data-filter="unattempted">Unattempted</button>
+            <button class="filter-pill" data-filter="marked">Marked for Review</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="review-list" class="review-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: SUBMIT CONFIRMATION ==================== -->
+  <div id="modal-submit" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3>Exam Summary — Confirm Submission</h3>
+        <button class="modal-close" data-close="modal-submit">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">Please review your attempt summary before final submission:</p>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Count</th>
+            </tr>
+          </thead>
+          <tbody id="submit-summary-tbody"></tbody>
+        </table>
+        <p class="modal-warning">
+          Are you sure you want to submit your test? Once submitted, you cannot modify your responses.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modal-submit">No, Return to Test</button>
+        <button id="btn-confirm-submit" class="btn btn-success">Yes, Submit Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUESTION PAPER VIEW ==================== -->
+  <div id="modal-qpaper" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Complete Question Paper</h3>
+        <button class="modal-close" data-close="modal-qpaper">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall" id="qpaper-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-qpaper">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IN-EXAM INSTRUCTIONS ==================== -->
+  <div id="modal-instructions" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Examination Instructions</h3>
+        <button class="modal-close" data-close="modal-instructions">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall">
+        <ul class="inst-list">
+          <li><strong>Green (Answered):</strong> Option saved and will be evaluated.</li>
+          <li><strong>Red (Not Answered):</strong> Visited, no option saved.</li>
+          <li><strong>Gray (Not Visited):</strong> You have not viewed this question yet.</li>
+          <li><strong>Purple (Marked for Review):</strong> No option selected; NOT evaluated.</li>
+          <li><strong>Purple with Green Check (Answered &amp; Marked for Review):</strong> Option saved and WILL BE evaluated.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-instructions">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT / PASTE QUESTIONS ==================== -->
+  <div id="modal-importer" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Import / Paste Your Questions</h3>
+        <button class="modal-close" data-close="modal-importer">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="imp-title">Test Set Title</label>
+            <input id="imp-title" type="text" class="form-control" placeholder="e.g. CUET PG 2024 Mock Test 1" />
+          </div>
+          <div class="form-group">
+            <label for="imp-file">Or Upload JSON File</label>
+            <input id="imp-file" type="file" accept=".json,application/json" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="imp-raw-text">
+            Paste Questions (Supports <strong>Plain Text MCQs</strong> OR <strong>JSON</strong>)
+          </label>
+          <textarea id="imp-raw-text" class="form-control code-textarea" rows="10" placeholder="Example Plain Text Format:
+1. [OS] Which scheduling algorithm can cause starvation?
+A) FCFS
+B) Round Robin
+C) Shortest Job First
+D) None of these
+Answer: C
+Explanation: SJF can starve long processes when short processes keep arriving.
+
+2. [DBMS] What is the default port of MySQL?
+A) 5432
+B) 3306
+C) 1521
+D) 27017
+Answer: B"></textarea>
+        </div>
+
+        <div class="importer-actions-row">
+          <button id="btn-parse-preview" class="btn btn-outline">Preview Parsed Questions</button>
+          <span id="imp-status-msg" class="imp-status-msg"></span>
+        </div>
+
+        <div id="imp-preview-box" class="imp-preview-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modal-importer">Cancel</button>
+        <button id="btn-save-imported-set" class="btn btn-success" disabled>Save Question Set</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ABOUT ==================== -->
+  <div id="modal-about" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>About CUET PG (SCQP09) CBT Simulator</h3>
+        <button class="modal-close" data-close="modal-about">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall info-prose">
+        <p>
+          <strong>CUET PG (SCQP09) NTA CBT Simulator</strong> is a free, open-source, zero-dependency Computer-Based Test (CBT) environment designed to replicate the real National Testing Agency (NTA) / TCS iON exam workflow for <strong>CUET PG Computer Science &amp; Information Technology (SCQP09)</strong> and general mock tests.
+        </p>
+        <h4>Key Features</h4>
+        <ul>
+          <li><strong>Authentic NTA Interface:</strong> Official 5-state Question Palette (Not Visited, Not Answered, Answered, Marked for Review, Answered &amp; Marked for Review), strict <em>Save &amp; Next</em> locking, Question Paper overview modal, and countdown auto-submit.</li>
+          <li><strong>Stream / Section Navigation:</strong> Filter and navigate cleanly within each subject/stream tab, or switch to <em>All Questions</em>.</li>
+          <li><strong>Official SCQP09 Pattern:</strong> Configurable timer (default 90 mins), positive/negative marking (+4 / -1), question/option shuffling, and per-question time tracking.</li>
+          <li><strong>Detailed Scorecard &amp; Review:</strong> Topic-wise accuracy breakdown, filterable review cards with explanations, attempt history, and Print/PDF + JSON export.</li>
+          <li><strong>Custom Question Importer:</strong> Paste plain-text MCQs or upload JSON files directly in the browser.</li>
+          <li><strong>100% Local-First Architecture:</strong> Works directly via <code>file://</code> or static hosting (GitHub Pages) with zero servers or external dependencies.</li>
+        </ul>
+        <p class="muted-text">Licensed under the MIT License. See <code>README.md</code> and <code>PRIVACY.md</code> for documentation and legal notices.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-about">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HOW TO USE ==================== -->
+  <div id="modal-guide" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>How to Use — Complete Guide</h3>
+        <button class="modal-close" data-close="modal-guide">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall info-prose">
+        <h4>1. Taking a Test (Strict NTA Rules)</h4>
+        <ol>
+          <li>Choose a Question Set in the Lobby, enter Candidate details, and verify Duration / Marking (+4 / -1).</li>
+          <li>Click <strong>Proceed to Exam Instructions</strong>, read the symbol legend, tick the declaration box, and click <strong>I am ready to begin</strong>.</li>
+          <li><strong>Important NTA Rule:</strong> Selecting an option alone does <em>not</em> save your answer. You must click <strong>Save &amp; Next</strong> (Green), <strong>Save &amp; Mark for Review</strong>, or <strong>Mark for Review &amp; Next</strong> (Purple + Green tick) before leaving the question.</li>
+          <li>Both <strong>Answered</strong> (Green) and <strong>Answered &amp; Marked for Review</strong> (Purple with green checkmark) are evaluated in your final score. Pure <strong>Marked for Review</strong> (Purple without checkmark) is <em>not</em> evaluated.</li>
+          <li>When you select a specific section/stream tab at the top, <strong>Next &gt;&gt;</strong>, <strong>&lt;&lt; Back</strong>, and <strong>Save &amp; Next</strong> cycle strictly within that stream.</li>
+        </ol>
+
+        <h4>2. Importing Your Own Questions</h4>
+        <p>Click <strong>+ Import / Paste Questions</strong> in the Lobby. You can upload a <code>.json</code> file (see <code>sets/template.json</code>) or paste plain-text MCQs:</p>
+        <pre><code>1. [Operating Systems] Which algorithm may cause starvation?
+A) FCFS
+B) Shortest Job First
+C) Round Robin
+D) FIFO
+Answer: B
+Explanation: Long processes can starve when shorter jobs keep arriving.</code></pre>
+
+        <h4>3. Windows Companion Tool: Multi-Page Screen OCR</h4>
+        <p>Included under <code>tools/multi-page-ocr/MultiPageOCR.ps1</code> (Windows 10/11). It uses Windows' built-in offline OCR engine with 2x upscaling and layout sorting to extract text from multi-page slides, image-based viewers, or batch screenshots and copy everything to your clipboard in one go.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-guide">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRIVACY POLICY & DISCLAIMER ==================== -->
+  <div id="modal-privacy" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Privacy Policy, Non-Affiliation &amp; Legal Disclaimer</h3>
+        <button class="modal-close" data-close="modal-privacy">&times;</button>
+      </div>
+      <div class="modal-body scroll-tall info-prose">
+        <h4>1. Privacy Policy (Zero Data Collection)</h4>
+        <ul>
+          <li><strong>100% Client-Side Execution:</strong> This application runs entirely inside your local web browser. No backend servers, databases, or external APIs are used.</li>
+          <li><strong>Local Storage Only:</strong> Candidate names, roll numbers, active exam sessions, attempt history, and custom imported question sets are saved strictly in your browser's <code>localStorage</code> on your own device. You may clear them anytime via the Lobby <em>Clear</em> / <em>Delete Set</em> buttons or browser site settings.</li>
+          <li><strong>No Tracking or Telemetry:</strong> We do not collect, transmit, sell, or share any personal data, usage analytics, IP addresses, or third-party advertising cookies.</li>
+          <li><strong>Companion OCR Tool:</strong> The optional Windows PowerShell OCR utility executes 100% locally using Microsoft's built-in <code>Windows.Media.Ocr</code> API. Screen captures and extracted text remain exclusively on your local machine.</li>
+        </ul>
+
+        <h4>2. Non-Affiliation &amp; Trademark Disclaimer</h4>
+        <p>
+          This project is an <strong>independent, open-source educational practice tool</strong>. It is <strong>NOT affiliated with, endorsed by, sponsored by, or officially connected to</strong> the National Testing Agency (NTA), Common University Entrance Test (CUET), University Grants Commission (UGC), or Tata Consultancy Services (TCS iON). All exam names and paper codes (such as CUET PG / SCQP09) are referenced strictly for descriptive, educational identification.
+        </p>
+
+        <h4>3. User-Imported Content &amp; Copyright Responsibility</h4>
+        <p>
+          The repository ships only with original sample questions. Any external question banks, PDFs, screenshots, or study materials imported or processed by a user remain the sole responsibility of that user. Users must ensure they have appropriate rights or permissions before importing, reproducing, or sharing third-party content.
+        </p>
+
+        <h4>4. No Warranty / Limitation of Liability</h4>
+        <p>
+          This software is provided <strong>"AS IS"</strong> under the MIT License, without warranty of any kind. Scores, timers, and explanations are intended for self-practice only and do not guarantee actual examination scoring, behavior, or outcomes. In no event shall the authors or contributors be liable for any claim, damages, or loss arising from use of this software.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-privacy">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question Sets Registry & Core Engine (works on both file:// and http://) -->
+  <script>
+    if (window.location.protocol === "file:") {
+      document.write('<script src="sets/local-index.js"><\/script>');
+    }
+  </script>
+  <script src="sets/sample-scqp09.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
