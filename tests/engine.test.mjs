@@ -54,7 +54,31 @@ assert.equal(parsed.questions[0].section, "Operating Systems");
 assert.equal(parsed.questions[0].correctIndex, 1);
 assert.equal(parsed.questions[1].correctIndex, 1);
 
-// 3. Test section-scoped Next/Back navigation
+// 3. Test PDF-style inline options, page noise, and trailing Answer Key table
+const pdfLikeText = `
+Page 1 of 2
+Q1. [CN] What is the port of HTTPS?
+(A) 21  (B) 80  (C) 443  (D) 22
+Q2: Which structure follows FIFO?
+a) Stack (b) Queue (c) Tree (d) Graph
+Q3. Missing key question?
+A) One
+B) Two
+C) Three
+D) Four
+
+Answer Key
+1-C, 2. B
+`;
+const parsedPdf = E.parseQuestionInput(pdfLikeText);
+assert.equal(parsedPdf.questions.length, 3);
+assert.equal(parsedPdf.questions[0].section, "CN");
+assert.equal(parsedPdf.questions[0].options[2], "443");
+assert.equal(parsedPdf.questions[0].correctIndex, 2);
+assert.equal(parsedPdf.questions[1].correctIndex, 1);
+assert.equal(parsedPdf.questions[2].correctIndex, null);
+
+// 4. Test section-scoped Next/Back navigation
 assert.equal(E.getAdjacentIndex(sampleQuestions, 0, "OS", 1), 1);
 assert.equal(E.getAdjacentIndex(sampleQuestions, 1, "OS", 1), 0); // wraps inside OS only!
 assert.equal(E.getAdjacentIndex(sampleQuestions, 0, "OS", -1), 1);

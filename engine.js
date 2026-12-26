@@ -185,18 +185,25 @@
   }
 
   function normalizeQuestion(q, idx) {
-    const options = Array.isArray(q.options) ? q.options.map(String) : [];
-    let correctIndex = Number(q.correctIndex ?? q.answerIndex ?? 0);
-    if (typeof q.answer === "string") {
-      const ch = q.answer.trim().toUpperCase();
-      if (["A", "B", "C", "D"].includes(ch)) correctIndex = ch.charCodeAt(0) - 65;
+    const options = Array.isArray(q.options) ? q.options.map((o) => String(o ?? "").trim()) : [];
+    let correctIndex = null;
+    if (q.correctIndex !== null && q.correctIndex !== undefined && q.correctIndex !== "") {
+      const parsedIdx = Number(q.correctIndex);
+      if (!Number.isNaN(parsedIdx) && parsedIdx >= 0 && parsedIdx < options.length) {
+        correctIndex = parsedIdx;
+      }
+    } else if (q.answerIndex !== null && q.answerIndex !== undefined && q.answerIndex !== "") {
+      const parsedIdx = Number(q.answerIndex);
+      if (!Number.isNaN(parsedIdx) && parsedIdx >= 0 && parsedIdx < options.length) {
+        correctIndex = parsedIdx;
+      }
     }
-    if (
-      Number.isNaN(correctIndex) ||
-      correctIndex < 0 ||
-      correctIndex >= options.length
-    ) {
-      correctIndex = 0;
+    if (typeof q.answer === "string" && q.answer.trim()) {
+      const ch = q.answer.trim().toUpperCase();
+      if (["A", "B", "C", "D"].includes(ch)) {
+        const ai = ch.charCodeAt(0) - 65;
+        if (ai < options.length) correctIndex = ai;
+      }
     }
     return {
       id: q.id ?? idx + 1,
@@ -206,6 +213,46 @@
       correctIndex,
       explanation: q.explanation ? String(q.explanation) : ""
     };
+  }
+
+  function splitInlineOptions(line) {
+    // Split lines like "(A) opt1 (B) opt2" or "A) opt1  B) opt2" into separate option lines
+    const markerRe = /(?:^|\s)\(?([A-Da-d])(?:\)|\.|\s\))\s+/g;
+    const hits = [];
+    let m;
+    while ((m = markerRe.exec(line)) !== null) {
+      hits.push({
+        letter: m[1].toUpperCase(),
+        matchStart: m.index,
+        textStart: m.index + m[0].length
+      });
+    }
+    if (hits.length < 2) return null;
+    const out = [];
+    const prefix = line.slice(0, hits[0].matchStart).trim();
+    if (prefix) out.push(prefix);
+    for (let i = 0; i < hits.length; i++) {
+      const end = i + 1 < hits.length ? hits[i + 1].matchStart : line.length;
+      const body = line.slice(hits[i].textStart, end).trim();
+      out.push(`${hits[i].letter}) ${body}`);
+    }
+    return out;
+  }
+
+  function parseAnswerKeyBlock(rawLines) {
+    const map = new Map();
+    const pairRe = /(?:^|[\s,;|])(?:Q(?:uestion)?\.?\s*)?(\d{1,3})\s*(?:[.):\-=>\s]+)\(?([A-Da-d])\)?(?=$|[\s,;|.])/gi;
+    for (const ln of rawLines) {
+      let m;
+      while ((m = pairRe.exec(ln)) !== null) {
+        const qNum = Number(m[1]);
+        const ansIdx = m[2].toUpperCase().charCodeAt(0) - 65;
+        if (qNum > 0 && ansIdx >= 0 && ansIdx <= 3) {
+          map.set(qNum, ansIdx);
+        }
+      }
+    }
+    return map;
   }
 
   function parseQuestionInput(rawText) {
@@ -228,7 +275,34 @@
       };
     }
 
-    const lines = trimmed.replace(/\r\n/g, "\n").split("\n");
+    const rawLines = trimmed.replace(/\r\n/g, "\n").split("\n");
+    const lines = [];
+    const trailingAnswerLines = [];
+    let inAnswerKeySection = false;
+
+    for (const rawLine of rawLines) {
+      const t = rawLine.trim();
+      if (!t) continue;
+      if (/^(?:---\s*)?(?:page\s*\d+(?:\s*of\s*\d+)?|\d+\s*\/\s*\d+)(?:\s*---)?$/i.test(t)) {
+        continue;
+      }
+      if (/^(?:answer\s*key|solutions?\s*key|answers\s*table)\s*[:\-]?$/i.test(t)) {
+        inAnswerKeySection = true;
+        continue;
+      }
+      if (inAnswerKeySection) {
+        trailingAnswerLines.push(t);
+        continue;
+      }
+      const splitOpts = splitInlineOptions(t);
+      if (splitOpts) {
+        lines.push(...splitOpts);
+      } else {
+        lines.push(t);
+      }
+    }
+
+    const trailingKeyMap = parseAnswerKeyBlock(trailingAnswerLines);
     const questions = [];
     let cur = null;
     let lastTarget = null;
@@ -242,17 +316,21 @@
         );
       }
       while (cur.options.length < 4) cur.options.push("N/A");
+      if (!cur._hasExplicitAns && trailingKeyMap.has(cur.id)) {
+        cur.correctIndex = trailingKeyMap.get(cur.id);
+        cur._hasExplicitAns = true;
+      }
+      if (!cur._hasExplicitAns) {
+        cur.correctIndex = null;
+      }
       questions.push(normalizeQuestion(cur, questions.length));
       cur = null;
       lastTarget = null;
       lastOptIdx = -1;
     };
 
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line) continue;
-
-      const qMatch = line.match(/^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s+(.*)$/i);
+    for (const line of lines) {
+      const qMatch = line.match(/^(?:Q(?:uestion)?\.?\s*)?(\d+)\s*[.):\-]\s+(.*)$/i);
       if (qMatch && (!cur || cur.options.length >= 2 || cur._hasExplicitAns)) {
         flushCurrent();
         let stem = qMatch[2].trim();
@@ -267,7 +345,7 @@
           section,
           question: stem,
           options: [],
-          correctIndex: 0,
+          correctIndex: null,
           _hasExplicitAns: false,
           explanation: ""
         };
@@ -281,7 +359,7 @@
           section: "Computer Science",
           question: line,
           options: [],
-          correctIndex: 0,
+          correctIndex: null,
           _hasExplicitAns: false,
           explanation: ""
         };
@@ -290,7 +368,7 @@
       }
 
       const ansMatch = line.match(
-        /^(?:Ans(?:wer)?|Correct(?:\s*Option)?)\s*[:\-]\s*\(?([A-Da-d1-4])\)?/i
+        /^(?:Ans(?:wer)?|Correct(?:\s*(?:Option|Answer))?|Key)\s*[:.\-]\s*(?:Option\s*)?\(?([A-Da-d1-4])\)?/i
       );
       if (ansMatch) {
         const tok = ansMatch[1].toUpperCase();
@@ -311,7 +389,7 @@
         continue;
       }
 
-      const optMatch = line.match(/^\(?([A-Da-d])\)?[.)]\s+(.*)$/);
+      const optMatch = line.match(/^\(?([A-Da-d])\)?[.):]\s+(.*)$/);
       if (optMatch) {
         const optIdx = optMatch[1].toUpperCase().charCodeAt(0) - 65;
         cur.options[optIdx] = optMatch[2].trim();

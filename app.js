@@ -21,17 +21,34 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const ICONS = {
+    moon: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>',
+    sun: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+    check: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
+    x: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    pause: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+    play: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>',
+    menu: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+    bulb: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 4h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>',
+    up: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
+    down: '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m6-6-6 6-6-6"/></svg>'
+  };
+
   // ==================== THEME, FONT & MOBILE DRAWER ====================
   function applyTheme(theme) {
     const mode = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", mode);
     try { localStorage.setItem(STORAGE_THEME, mode); } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", mode === "dark" ? "#0b1120" : "#1e3a5f");
+    if (meta) meta.setAttribute("content", mode === "dark" ? "#0e1420" : "#1e293b");
     const lobbyBtn = $("btn-toggle-theme");
-    if (lobbyBtn) lobbyBtn.textContent = mode === "dark" ? "☀ Light" : "🌙 Dark";
+    if (lobbyBtn) {
+      lobbyBtn.innerHTML = mode === "dark" ? `${ICONS.sun}<span>Light</span>` : `${ICONS.moon}<span>Dark</span>`;
+    }
     const examBtn = $("btn-exam-theme");
-    if (examBtn) examBtn.textContent = mode === "dark" ? "☀" : "🌙";
+    if (examBtn) {
+      examBtn.innerHTML = mode === "dark" ? ICONS.sun : ICONS.moon;
+    }
   }
 
   function applyQuestionFontSize(px) {
@@ -61,7 +78,9 @@
     const overlay = $("exam-paused-overlay");
     const btn = $("btn-pause-exam");
     if (overlay) overlay.classList.toggle("hidden", !state.exam.paused);
-    if (btn) btn.innerHTML = state.exam.paused ? "&#9654; Resume" : "&#9208; Pause";
+    if (btn) {
+      btn.innerHTML = state.exam.paused ? `${ICONS.play}<span>Resume</span>` : `${ICONS.pause}<span>Pause</span>`;
+    }
     persistActiveSession();
   }
 
@@ -178,11 +197,34 @@
     }
   }
 
+  function isPracticeModeSelected() {
+    const picked = document.querySelector('input[name="test-mode"]:checked');
+    return picked ? picked.value === "practice" : false;
+  }
+
+  function syncModeCardsUI() {
+    const practice = isPracticeModeSelected();
+    document.querySelectorAll(".mode-card").forEach((card) => {
+      const mode = card.getAttribute("data-mode-card");
+      card.classList.toggle("selected", (mode === "practice") === practice);
+    });
+    const procBtn = $("btn-proceed-instructions");
+    if (procBtn) {
+      procBtn.innerHTML = practice
+        ? "Start Instant Practice Test &rarr;"
+        : "Proceed to Exam Instructions &rarr;";
+    }
+  }
+
   // ==================== EXAM PREPARATION & INSTRUCTIONS ====================
   function prepareInstructions() {
     const s = getSelectedSet();
     if (!s || !s.questions.length) {
       alert("Please select or import a question set first.");
+      return;
+    }
+    if (isPracticeModeSelected()) {
+      startNewExam();
       return;
     }
     const candidateName = $("input-candidate-name").value.trim() || "Candidate";
@@ -217,12 +259,13 @@
   }
 
   function shuffleQuestionOptions(q) {
-    const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
+    const hasKey = q.correctIndex !== null && q.correctIndex !== undefined && q.correctIndex >= 0;
+    const indexed = q.options.map((text, idx) => ({ text, isCorrect: hasKey && idx === q.correctIndex }));
     const shuffled = shuffleArray(indexed);
     return {
       ...q,
       options: shuffled.map((o) => o.text),
-      correctIndex: shuffled.findIndex((o) => o.isCorrect)
+      correctIndex: hasKey ? shuffled.findIndex((o) => o.isCorrect) : null
     };
   }
 
@@ -230,8 +273,8 @@
     const s = getSelectedSet();
     if (!s) return;
 
-    const shuffleQ = $("chk-shuffle-q").checked;
-    const shuffleOpt = $("chk-shuffle-opt").checked;
+    const shuffleQ = Boolean($("chk-shuffle-q")?.checked);
+    const shuffleOpt = $("chk-shuffle-opt") ? Boolean($("chk-shuffle-opt").checked) : true;
     let questions = s.questions.map((q) => ({ ...q }));
     if (shuffleQ) questions = shuffleArray(questions);
     if (shuffleOpt) questions = questions.map(shuffleQuestionOptions);
@@ -253,7 +296,7 @@
         positiveMarks: Number($("input-pos-marks").value ?? 4),
         negativeMarks: Number($("input-neg-marks").value ?? 1),
         showTopicDuringExam: $("chk-show-topic").checked,
-        practiceMode: Boolean($("chk-practice-mode")?.checked)
+        practiceMode: isPracticeModeSelected()
       },
       candidate: {
         name: $("input-candidate-name").value.trim() || "Candidate",
@@ -264,7 +307,7 @@
       timerId: null
     };
 
-    if ($("chk-fullscreen-start").checked && document.documentElement.requestFullscreen) {
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
     }
 
@@ -369,9 +412,16 @@
     const selected = ex.draftSelection !== undefined ? ex.draftSelection : resp.selectedIndex;
 
     $("q-number-label").textContent = `Question No. ${idx + 1} of ${ex.questions.length}`;
+    const modePill = $("q-mode-pill");
+    if (modePill) {
+      const isPrac = Boolean(ex.config?.practiceMode);
+      modePill.classList.remove("hidden", "is-practice");
+      modePill.classList.toggle("is-practice", isPrac);
+      modePill.textContent = isPrac ? "Instant Answer" : "Exam Mode";
+    }
     const unsavedPill = $("q-unsaved-pill");
     if (unsavedPill) {
-      const hasUnsaved = selected !== null && selected !== undefined && selected !== resp.selectedIndex;
+      const hasUnsaved = !ex.config?.practiceMode && selected !== null && selected !== undefined && selected !== resp.selectedIndex;
       unsavedPill.classList.toggle("hidden", !hasUnsaved);
     }
     const topicPill = $("q-topic-pill");
@@ -386,20 +436,37 @@
 
     const optsBox = $("q-options");
     optsBox.innerHTML = "";
+    const isPractice = Boolean(ex.config?.practiceMode);
+    const hasKey = q.correctIndex !== null && q.correctIndex !== undefined && q.correctIndex >= 0;
+    const hasPicked = selected !== null && selected !== undefined;
+
     q.options.forEach((optText, oIdx) => {
       const row = document.createElement("label");
-      row.className = `q-option-row ${selected === oIdx ? "selected" : ""}`;
+      let extraCls = selected === oIdx ? "selected" : "";
+      if (isPractice && hasPicked && hasKey) {
+        if (oIdx === q.correctIndex) extraCls += " practice-correct";
+        else if (oIdx === selected) extraCls += " practice-wrong";
+      }
+      row.className = `q-option-row ${extraCls}`.trim();
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "cbt-option";
       radio.value = oIdx;
       radio.checked = selected === oIdx;
 
-      // Clicking selected radio/row toggles or selects cleanly
+      // Clicking radio/row selects; in Instant Practice Mode auto-saves & reveals answer immediately
       row.addEventListener("click", (ev) => {
         ev.preventDefault();
-        ex.draftSelection = ex.draftSelection === oIdx ? null : oIdx;
-        renderCurrentQuestion();
+        if (isPractice) {
+          ex.draftSelection = oIdx;
+          ex.responses[idx] = E.applySaveAndNext(ex.responses[idx], oIdx);
+          renderCurrentQuestion();
+          renderPalette();
+          persistActiveSession();
+        } else {
+          ex.draftSelection = ex.draftSelection === oIdx ? null : oIdx;
+          renderCurrentQuestion();
+        }
       });
 
       const keySpan = document.createElement("span");
@@ -416,7 +483,7 @@
     renderInstantFeedbackBox(q, selected, ex.config?.practiceMode);
     const mobilePalBtn = $("btn-mobile-palette");
     if (mobilePalBtn) {
-      mobilePalBtn.innerHTML = `&#9776; ${idx + 1}/${ex.questions.length}`;
+      mobilePalBtn.innerHTML = `${ICONS.menu}<span>${idx + 1}/${ex.questions.length}</span>`;
     }
   }
 
@@ -439,7 +506,7 @@
     const rightAns = `(${OPTION_LETTERS[q.correctIndex]}) ${q.options[q.correctIndex] || ""}`;
     fb.className = `q-instant-feedback ${isOk ? "is-ok" : "is-bad"}`;
     fb.innerHTML = `
-      <div><strong>${isOk ? "✓ Correct!" : "✗ Incorrect."}</strong> Correct Answer: <strong>${rightAns}</strong></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>${isOk ? `${ICONS.check} Correct` : `${ICONS.x} Incorrect`}</strong> &bull; Correct Answer: <strong>${rightAns}</strong></div>
       ${q.explanation ? `<div style="margin-top:6px;"><strong>Explanation:</strong> ${q.explanation}</div>` : ""}
     `;
   }
@@ -680,7 +747,7 @@
         .sort((a, b) => a.acc - b.acc);
       if (weak.length > 0 && ev.incorrect + ev.unattempted > 0) {
         const topWeak = weak.slice(0, 2).map((w) => `<strong>${escapeHtml(w.section)}</strong> (${Math.round(w.acc * 100)}% acc)`).join(", ");
-        weakBanner.innerHTML = `💡 <strong>Focus Area for Revision:</strong> ${topWeak}. Tap <em>Retry Mistakes</em> to drill only your incorrect &amp; skipped questions.`;
+        weakBanner.innerHTML = `${ICONS.bulb}<span><strong>Focus Area for Revision:</strong> ${topWeak}. Tap <em>Retry Mistakes</em> to drill only your incorrect &amp; skipped questions.</span>`;
         weakBanner.classList.remove("hidden");
       } else {
         weakBanner.classList.add("hidden");
@@ -795,11 +862,11 @@
                     : "";
                 const tag =
                   hasKey && idx === q.correctIndex
-                    ? " ✓ Correct"
+                    ? ` ${ICONS.check} Correct`
                     : idx === d.picked
                     ? hasKey
-                      ? " ✗ Your Pick"
-                      : " • Your Pick"
+                      ? ` ${ICONS.x} Your Pick`
+                      : " &bull; Your Pick"
                     : "";
                 return `<div class="review-opt ${cls}"><strong>(${OPTION_LETTERS[idx]})</strong> ${opt} <span style="font-size:12px">${tag}</span></div>`;
               })
@@ -816,7 +883,277 @@
       .join("");
   }
 
-  // ==================== QUESTION IMPORTER ====================
+  // ==================== QUESTION IMPORTER (PDF + TEXT + JSON + INLINE EDITOR) ====================
+  const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  const PDFJS_WORKER_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  let pdfJsLoadingPromise = null;
+
+  function ensurePdfJsLoaded() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsLoadingPromise) return pdfJsLoadingPromise;
+    pdfJsLoadingPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = PDFJS_CDN;
+      s.async = true;
+      s.onload = () => {
+        if (window.pdfjsLib) {
+          if (window.location.protocol !== "file:") {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;
+          }
+          resolve(window.pdfjsLib);
+        } else {
+          reject(new Error("PDF engine failed to initialize."));
+        }
+      };
+      s.onerror = () => reject(new Error("Could not load PDF reader (check internet connection or paste text directly)."));
+      document.head.appendChild(s);
+    });
+    return pdfJsLoadingPromise;
+  }
+
+  async function extractTextFromPdfFile(file, onProgress) {
+    const pdfjsLib = await ensurePdfJsLoaded();
+    const buffer = await file.arrayBuffer();
+    let pdf;
+    try {
+      const disableWorker = window.location.protocol === "file:" || !pdfjsLib.GlobalWorkerOptions.workerSrc;
+      pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), disableWorker }).promise;
+    } catch {
+      pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), disableWorker: true }).promise;
+    }
+
+    const pageTexts = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (onProgress) onProgress(p, pdf.numPages);
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const rows = new Map();
+      for (const item of content.items || []) {
+        const str = String(item.str || "");
+        if (!str.trim()) continue;
+        const x = item.transform ? item.transform[4] : 0;
+        const y = item.transform ? Math.round(item.transform[5] / 4) * 4 : 0;
+        if (!rows.has(y)) rows.set(y, []);
+        rows.get(y).push({ x, str });
+      }
+      const sortedY = [...rows.keys()].sort((a, b) => b - a);
+      const lines = sortedY.map((y) =>
+        rows
+          .get(y)
+          .sort((a, b) => a.x - b.x)
+          .map((it) => it.str)
+          .join(" ")
+          .replace(/\s{2,}/g, " ")
+          .trim()
+      );
+      pageTexts.push(lines.filter(Boolean).join("\n"));
+    }
+    return pageTexts.join("\n\n").trim();
+  }
+
+  function stripBrToNewline(html) {
+    return String(html || "").replace(/<br\s*\/?>/gi, "\n");
+  }
+
+  function updateImporterStatusBanner() {
+    const msg = $("imp-status-msg");
+    const saveBtn = $("btn-save-imported-set");
+    const qs = state.pendingImport?.questions || [];
+    if (!qs.length) {
+      if (saveBtn) saveBtn.disabled = true;
+      return;
+    }
+    const missingAns = qs.filter((q) => q.correctIndex === null || q.correctIndex === undefined).length;
+    if (msg) {
+      msg.style.color = missingAns > 0 ? "#b45309" : "#16a34a";
+      msg.textContent =
+        missingAns > 0
+          ? `Detected ${qs.length} question(s) — ${missingAns} missing answer key (set in preview below or keep ungraded).`
+          : `Detected ${qs.length} question(s) ready! Review or edit any field below before saving.`;
+    }
+    if (saveBtn) saveBtn.disabled = false;
+  }
+
+  function renderImportPreviewEditor(onlyMissing = false) {
+    const preview = $("imp-preview-box");
+    if (!preview || !state.pendingImport) return;
+    const qs = state.pendingImport.questions;
+    preview.classList.remove("hidden");
+
+    const missingCount = qs.filter((q) => q.correctIndex === null || q.correctIndex === undefined).length;
+    const visibleIndices = qs
+      .map((_, i) => i)
+      .filter((i) => !onlyMissing || qs[i].correctIndex === null || qs[i].correctIndex === undefined);
+
+    preview.innerHTML = "";
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "imp-preview-toolbar";
+    toolbar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>Preview &amp; Edit (${qs.length} Qs)</strong>
+        ${missingCount > 0 ? `<span class="imp-warn-chip">${missingCount} missing answer</span>` : `<span style="color:#256d49;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:4px;">${ICONS.check} All answer keys set</span>`}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${missingCount > 0 ? `<button type="button" id="btn-imp-filter-missing" class="btn btn-xs ${onlyMissing ? "btn-warning" : "btn-outline"}">${onlyMissing ? "Show All" : `Fix Missing (${missingCount})`}</button>` : ""}
+        <button type="button" id="btn-imp-add-q" class="btn btn-xs btn-primary">+ Add Question</button>
+      </div>
+    `;
+    preview.appendChild(toolbar);
+
+    toolbar.querySelector("#btn-imp-filter-missing")?.addEventListener("click", () => {
+      renderImportPreviewEditor(!onlyMissing);
+    });
+    toolbar.querySelector("#btn-imp-add-q")?.addEventListener("click", () => {
+      qs.push({
+        id: qs.length + 1,
+        section: qs[qs.length - 1]?.section || "Computer Science",
+        question: "New question text",
+        options: ["Option A", "Option B", "Option C", "Option D"],
+        correctIndex: 0,
+        explanation: ""
+      });
+      updateImporterStatusBanner();
+      renderImportPreviewEditor(false);
+    });
+
+    const listWrap = document.createElement("div");
+    listWrap.className = "imp-editor-list";
+
+    visibleIndices.forEach((idx) => {
+      const q = qs[idx];
+      while (!Array.isArray(q.options)) q.options = [];
+      while (q.options.length < 4) q.options.push("");
+
+      const missing = q.correctIndex === null || q.correctIndex === undefined;
+      const card = document.createElement("div");
+      card.className = `imp-q-card ${missing ? "missing-ans" : ""}`;
+
+      // Header row: Q#, Section input, Up, Down, Delete
+      const head = document.createElement("div");
+      head.className = "imp-q-head";
+
+      const headLeft = document.createElement("div");
+      headLeft.className = "imp-q-head-left";
+      const qNumBadge = document.createElement("span");
+      qNumBadge.className = "imp-q-badge";
+      qNumBadge.textContent = `Q${idx + 1}`;
+      const secInput = document.createElement("input");
+      secInput.type = "text";
+      secInput.className = "form-control imp-q-sec-input";
+      secInput.value = q.section || "Computer Science";
+      secInput.placeholder = "Section / Topic";
+      secInput.addEventListener("input", () => {
+        q.section = secInput.value.trim() || "Computer Science";
+      });
+      headLeft.append(qNumBadge, secInput);
+      if (missing) {
+        const wChip = document.createElement("span");
+        wChip.className = "imp-warn-chip";
+        wChip.textContent = "Tap A/B/C/D";
+        headLeft.appendChild(wChip);
+      }
+
+      const headActs = document.createElement("div");
+      headActs.className = "imp-q-head-actions";
+      const btnUp = document.createElement("button");
+      btnUp.type = "button";
+      btnUp.className = "btn btn-xs btn-outline";
+      btnUp.innerHTML = ICONS.up;
+      btnUp.title = "Move Up";
+      btnUp.disabled = idx === 0;
+      btnUp.addEventListener("click", () => {
+        if (idx <= 0) return;
+        [qs[idx - 1], qs[idx]] = [qs[idx], qs[idx - 1]];
+        renderImportPreviewEditor(onlyMissing);
+      });
+
+      const btnDown = document.createElement("button");
+      btnDown.type = "button";
+      btnDown.className = "btn btn-xs btn-outline";
+      btnDown.innerHTML = ICONS.down;
+      btnDown.title = "Move Down";
+      btnDown.disabled = idx >= qs.length - 1;
+      btnDown.addEventListener("click", () => {
+        if (idx >= qs.length - 1) return;
+        [qs[idx], qs[idx + 1]] = [qs[idx + 1], qs[idx]];
+        renderImportPreviewEditor(onlyMissing);
+      });
+
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn btn-xs btn-danger-outline";
+      btnDel.textContent = "Delete";
+      btnDel.addEventListener("click", () => {
+        qs.splice(idx, 1);
+        updateImporterStatusBanner();
+        renderImportPreviewEditor(onlyMissing);
+      });
+      headActs.append(btnUp, btnDown, btnDel);
+      head.append(headLeft, headActs);
+
+      // Question text area
+      const stemArea = document.createElement("textarea");
+      stemArea.className = "form-control";
+      stemArea.rows = 2;
+      stemArea.value = stripBrToNewline(q.question);
+      stemArea.placeholder = "Question text";
+      stemArea.addEventListener("input", () => {
+        q.question = stemArea.value.replace(/\n/g, "<br>");
+      });
+
+      // Editable options + clickable answer key selector
+      const optsGrid = document.createElement("div");
+      optsGrid.className = "imp-opts-grid";
+      OPTION_LETTERS.forEach((letter, oIdx) => {
+        const optRow = document.createElement("div");
+        optRow.className = "imp-opt-edit-row";
+
+        const ansBtn = document.createElement("button");
+        ansBtn.type = "button";
+        ansBtn.className = `imp-ans-pill ${q.correctIndex === oIdx ? "active" : ""}`;
+        ansBtn.innerHTML = q.correctIndex === oIdx ? `${letter} ${ICONS.check}` : letter;
+        ansBtn.title = `Mark (${letter}) as correct answer`;
+        ansBtn.addEventListener("click", () => {
+          q.correctIndex = oIdx;
+          updateImporterStatusBanner();
+          renderImportPreviewEditor(onlyMissing);
+        });
+
+        const optInput = document.createElement("input");
+        optInput.type = "text";
+        optInput.className = "form-control";
+        optInput.style.padding = "5px 8px";
+        optInput.style.fontSize = "13px";
+        optInput.value = q.options[oIdx] || "";
+        optInput.placeholder = `Option ${letter}`;
+        optInput.addEventListener("input", () => {
+          q.options[oIdx] = optInput.value;
+        });
+
+        optRow.append(ansBtn, optInput);
+        optsGrid.appendChild(optRow);
+      });
+
+      // Explanation input
+      const expInput = document.createElement("input");
+      expInput.type = "text";
+      expInput.className = "form-control";
+      expInput.style.padding = "5px 8px";
+      expInput.style.fontSize = "12.5px";
+      expInput.value = q.explanation || "";
+      expInput.placeholder = "Optional explanation / solution note";
+      expInput.addEventListener("input", () => {
+        q.explanation = expInput.value;
+      });
+
+      card.append(head, stemArea, optsGrid, expInput);
+      listWrap.appendChild(card);
+    });
+
+    preview.appendChild(listWrap);
+  }
+
   function previewImportedQuestions() {
     const raw = $("imp-raw-text").value;
     const msg = $("imp-status-msg");
@@ -829,29 +1166,48 @@
       if (!$("imp-title").value.trim() && parsed.meta?.title) {
         $("imp-title").value = parsed.meta.title;
       }
-      msg.style.color = "#16a34a";
-      msg.textContent = `Parsed ${parsed.questions.length} question(s) successfully!`;
-      preview.classList.remove("hidden");
-      preview.innerHTML = parsed.questions
-        .slice(0, 8)
-        .map(
-          (q, i) => `
-        <div style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #e2e8f0">
-          <strong>Q${i + 1} [${escapeHtml(q.section)}]:</strong> ${q.question}
-          <div class="muted-text">Answer: (${OPTION_LETTERS[q.correctIndex]}) ${
-            q.options[q.correctIndex] || ""
-          }</div>
-        </div>
-      `
-        )
-        .join("") + (parsed.questions.length > 8 ? `<div>...and ${parsed.questions.length - 8} more.</div>` : "");
-      saveBtn.disabled = false;
+      updateImporterStatusBanner();
+      renderImportPreviewEditor(false);
     } catch (err) {
       state.pendingImport = null;
       msg.style.color = "#dc2626";
       msg.textContent = err.message;
       preview.classList.add("hidden");
       saveBtn.disabled = true;
+    }
+  }
+
+  async function handleImportedFile(file) {
+    if (!file) return;
+    const msg = $("imp-status-msg");
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!$("imp-title").value.trim()) {
+      $("imp-title").value = file.name.replace(/\.(pdf|txt|md|json)$/i, "");
+    }
+    if (isPdf) {
+      msg.style.color = "var(--nta-blue)";
+      msg.textContent = "Reading PDF pages locally...";
+      try {
+        const text = await extractTextFromPdfFile(file, (cur, total) => {
+          msg.textContent = `Reading PDF page ${cur} of ${total}...`;
+        });
+        if (!text || text.replace(/\s+/g, "").length < 15) {
+          msg.style.color = "#dc2626";
+          msg.textContent =
+            "This PDF has no selectable text (looks scanned/image-only). Extract text with MLPocr (rahool.me) first, then paste below!";
+          return;
+        }
+        $("imp-raw-text").value = text;
+        const det = $("imp-raw-details");
+        if (det) det.open = false;
+        previewImportedQuestions();
+      } catch (err) {
+        msg.style.color = "#dc2626";
+        msg.textContent = err?.message || "Could not read PDF file.";
+      }
+    } else {
+      $("imp-raw-text").value = await file.text();
+      previewImportedQuestions();
     }
   }
 
@@ -925,6 +1281,11 @@
       state.selectedSetId = e.target.value;
       updateSelectedSetMeta();
     });
+
+    document.querySelectorAll('input[name="test-mode"]').forEach((r) => {
+      r.addEventListener("change", syncModeCardsUI);
+    });
+    syncModeCardsUI();
 
     $("btn-proceed-instructions").addEventListener("click", prepareInstructions);
     $("btn-resume-saved").addEventListener("click", resumeSavedExam);
@@ -1081,17 +1442,28 @@
       $("imp-status-msg").textContent = "";
       $("imp-preview-box").classList.add("hidden");
       $("btn-save-imported-set").disabled = true;
+      const det = $("imp-raw-details");
+      if (det) det.open = true;
       openModal("modal-importer");
     });
     $("imp-file").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
-      if (!file) return;
-      $("imp-raw-text").value = await file.text();
-      if (!$("imp-title").value.trim()) {
-        $("imp-title").value = file.name.replace(/\.json$/i, "");
-      }
-      previewImportedQuestions();
+      if (file) await handleImportedFile(file);
     });
+    const impDrop = $("imp-dropzone");
+    if (impDrop) {
+      impDrop.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        impDrop.classList.add("dragover");
+      });
+      impDrop.addEventListener("dragleave", () => impDrop.classList.remove("dragover"));
+      impDrop.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        impDrop.classList.remove("dragover");
+        const file = e.dataTransfer?.files?.[0];
+        if (file) await handleImportedFile(file);
+      });
+    }
     $("btn-parse-preview").addEventListener("click", previewImportedQuestions);
     $("btn-save-imported-set").addEventListener("click", saveImportedSet);
 
@@ -1116,18 +1488,20 @@
         return;
       }
       const k = e.key.toLowerCase();
+      const selectOptionByKey = (idx) => {
+        if (idx >= state.exam.questions[state.exam.currentIndex].options.length) return;
+        state.exam.draftSelection = idx;
+        if (state.exam.config?.practiceMode) {
+          state.exam.responses[state.exam.currentIndex] = E.applySaveAndNext(state.exam.responses[state.exam.currentIndex], idx);
+          renderPalette();
+          persistActiveSession();
+        }
+        renderCurrentQuestion();
+      };
       if (["1", "2", "3", "4"].includes(k)) {
-        const idx = Number(k) - 1;
-        if (idx < state.exam.questions[state.exam.currentIndex].options.length) {
-          state.exam.draftSelection = idx;
-          renderCurrentQuestion();
-        }
+        selectOptionByKey(Number(k) - 1);
       } else if (["a", "b", "c", "d"].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const idx = k.charCodeAt(0) - 97;
-        if (idx < state.exam.questions[state.exam.currentIndex].options.length) {
-          state.exam.draftSelection = idx;
-          renderCurrentQuestion();
-        }
+        selectOptionByKey(k.charCodeAt(0) - 97);
       } else if (e.key === "ArrowRight") {
         e.preventDefault(); moveNext();
       } else if (e.key === "ArrowLeft") {
