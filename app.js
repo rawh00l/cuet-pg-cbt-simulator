@@ -1055,8 +1055,16 @@
     menuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const willOpen = menuDrop.classList.contains("hidden");
+      menuDrop.style.transform = "";
       menuDrop.classList.toggle("hidden", !willOpen);
       menuBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        const rect = menuDrop.getBoundingClientRect();
+        let shiftX = 0;
+        if (rect.left < 12) shiftX = 12 - rect.left;
+        else if (rect.right > window.innerWidth - 12) shiftX = (window.innerWidth - 12) - rect.right;
+        if (shiftX !== 0) menuDrop.style.transform = `translateX(${Math.round(shiftX)}px)`;
+      }
     });
     document.addEventListener("click", (e) => {
       if (!e.target.closest("#lobby-menu-wrap")) closeMenu();
