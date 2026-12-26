@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a5f" />
   <title>CUET PG (SCQP09) — NTA CBT Exam Simulator</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=1.1.0" />
 </head>
 <body>
   <!-- ==================== VIEW 1: SETUP & TEST LOBBY ==================== -->
@@ -18,6 +19,7 @@
         </div>
       </div>
       <div class="lobby-header-actions">
+        <button id="btn-toggle-theme" type="button" class="btn btn-nav" title="Switch Dark / Light theme">🌙 Dark</button>
         <div class="dropdown-wrap" id="lobby-menu-wrap">
           <button id="btn-lobby-menu" type="button" class="btn btn-nav" aria-haspopup="true" aria-expanded="false">
             Menu &#9662;
@@ -28,9 +30,10 @@
             <button type="button" class="dropdown-item" data-open-modal="modal-help">Help &amp; Support</button>
             <div class="dropdown-divider"></div>
             <button type="button" class="dropdown-item" data-open-modal="modal-privacy">Privacy Policy &amp; Disclaimer</button>
+            <a class="dropdown-item" href="https://rahool.me/" target="_blank" rel="noopener">MLPocr Text Extractor &#8599;</a>
           </div>
         </div>
-        <button id="btn-open-importer" class="btn btn-primary">+ Import / Paste Questions</button>
+        <button id="btn-open-importer" class="btn btn-primary">+ Import MCQs</button>
       </div>
     </header>
 
@@ -91,6 +94,10 @@
                 <input id="chk-fullscreen-start" type="checkbox" />
                 <span>Auto-Enter Fullscreen on Start</span>
               </label>
+              <label class="checkbox-item checkbox-item-wide">
+                <input id="chk-practice-mode" type="checkbox" />
+                <span>Practice Mode (show instant answer &amp; explanation on click)</span>
+              </label>
             </div>
 
             <div class="lobby-actions">
@@ -147,7 +154,7 @@
 
     <footer class="app-footer">
       <div class="app-footer-inner">
-        <span>CUET PG (SCQP09) CBT Simulator v1.0.0 &bull; 100% Client-Side</span>
+        <span>CUET PG (SCQP09) CBT Simulator v1.1.0 &bull; 100% Client-Side</span>
         <div class="footer-links">
           <button type="button" class="footer-link-btn" data-open-modal="modal-about">About</button>
           <span>&bull;</span>
@@ -155,7 +162,9 @@
           <span>&bull;</span>
           <button type="button" class="footer-link-btn" data-open-modal="modal-help">Help &amp; Support</button>
           <span>&bull;</span>
-          <button type="button" class="footer-link-btn" data-open-modal="modal-privacy">Privacy Policy &amp; Disclaimer</button>
+          <button type="button" class="footer-link-btn" data-open-modal="modal-privacy">Privacy Policy</button>
+          <span>&bull;</span>
+          <a class="footer-link-btn" href="https://rahool.me/" target="_blank" rel="noopener">MLPocr OCR App &#8599;</a>
         </div>
       </div>
     </footer>
@@ -274,9 +283,12 @@
         </div>
       </div>
       <div class="exam-top-controls">
-        <button id="btn-question-paper" class="btn-topbar">Question Paper</button>
-        <button id="btn-exam-instructions" class="btn-topbar">Instructions</button>
-        <button id="btn-toggle-fullscreen" class="btn-topbar">Fullscreen</button>
+        <button id="btn-mobile-palette" type="button" class="btn-topbar btn-topbar-palette" title="Open Question Palette">&#9776; Palette</button>
+        <button id="btn-scratchpad" type="button" class="btn-topbar" title="Open Rough Pad for calculations">Rough</button>
+        <button id="btn-exam-theme" type="button" class="btn-topbar" title="Toggle Dark / Light reading mode">🌙</button>
+        <button id="btn-question-paper" type="button" class="btn-topbar">Paper</button>
+        <button id="btn-exam-instructions" type="button" class="btn-topbar hide-xs">Info</button>
+        <button id="btn-toggle-fullscreen" type="button" class="btn-topbar hide-xs" title="Toggle Fullscreen">&#9974;</button>
       </div>
     </header>
 
@@ -288,11 +300,20 @@
       <div class="timer-panel">
         <span class="timer-label">Time Left:</span>
         <span id="exam-timer" class="timer-clock">01:30:00</span>
+        <button id="btn-pause-exam" type="button" class="btn-timer-pause" title="Pause or Resume Timer">&#9208; Pause</button>
       </div>
     </div>
 
     <!-- Main Split Workspace -->
     <div class="exam-workspace">
+      <div id="exam-paused-overlay" class="exam-paused-overlay hidden" aria-live="polite">
+        <div class="paused-card">
+          <h3>Exam Timer Paused</h3>
+          <p>Question content is hidden while paused so you can take a short break without losing time.</p>
+          <button id="btn-resume-paused" type="button" class="btn btn-primary btn-lg">&#9654; Resume Exam</button>
+        </div>
+      </div>
+
       <!-- Left: Question Panel -->
       <section class="question-pane">
         <div class="question-header-bar">
@@ -302,23 +323,26 @@
             <span id="q-unsaved-pill" class="q-unsaved-pill hidden" title="NTA rule: click Save &amp; Next or Mark for Review to lock this answer">Unsaved choice — click Save &amp; Next</span>
           </div>
           <div class="q-header-right">
-            <span class="q-type-tag">MCQ</span>
+            <button id="btn-font-dec" type="button" class="btn-q-font" title="Smaller text">A-</button>
+            <button id="btn-font-inc" type="button" class="btn-q-font" title="Larger text">A+</button>
+            <span class="q-type-tag hide-xs">MCQ</span>
             <span class="q-marks-tag" id="q-marks-tag">Marks: +4 | -1</span>
           </div>
         </div>
 
-        <div class="question-scroll-area">
+        <div class="question-scroll-area" id="question-scroll-area">
           <div id="q-stem" class="q-stem"></div>
           <div id="q-options" class="q-options"></div>
+          <div id="q-instant-feedback" class="q-instant-feedback hidden"></div>
         </div>
 
         <!-- NTA Action Footer -->
         <footer class="question-action-bar">
           <div class="action-group-left">
             <button id="btn-save-next" class="btn-nta btn-nta-green">Save &amp; Next</button>
-            <button id="btn-clear-response" class="btn-nta btn-nta-neutral">Clear Response</button>
-            <button id="btn-save-mark" class="btn-nta btn-nta-amber">Save &amp; Mark for Review</button>
-            <button id="btn-mark-next" class="btn-nta btn-nta-blue">Mark for Review &amp; Next</button>
+            <button id="btn-clear-response" class="btn-nta btn-nta-neutral">Clear</button>
+            <button id="btn-save-mark" class="btn-nta btn-nta-amber">Save &amp; Mark</button>
+            <button id="btn-mark-next" class="btn-nta btn-nta-blue">Mark &amp; Next</button>
           </div>
           <div class="action-group-right">
             <button id="btn-prev-q" class="btn-nta btn-nta-outline">&lt;&lt; Back</button>
@@ -328,10 +352,13 @@
         </footer>
       </section>
 
-      <!-- Collapse Toggle Handle -->
+      <!-- Collapse Toggle Handle (Desktop) -->
       <button id="btn-toggle-sidebar" class="sidebar-collapse-btn" title="Toggle Question Palette">
         &rsaquo;
       </button>
+
+      <!-- Mobile Palette Backdrop -->
+      <div id="palette-backdrop" class="palette-backdrop hidden"></div>
 
       <!-- Right: Candidate Info, Legend Counts, Question Palette -->
       <aside id="exam-sidebar" class="exam-sidebar">
@@ -342,10 +369,11 @@
               <path d="M8 44c0-9 7.2-15 16-15s16 6 16 15" fill="#94a3b8" />
             </svg>
           </div>
-          <div class="sidebar-cand-details">
+          <div class="sidebar-cand-details" style="flex:1;min-width:0;">
             <div class="cand-name" id="sidebar-cand-name">Candidate</div>
             <div class="cand-roll" id="sidebar-cand-roll">263510004219</div>
           </div>
+          <button id="btn-close-palette-mobile" type="button" class="btn btn-xs btn-outline mobile-only-btn" aria-label="Close Palette">&times; Close</button>
         </div>
 
         <div class="palette-legend-grid">
@@ -393,14 +421,16 @@
         </div>
       </div>
       <div class="lobby-header-actions">
-        <button id="btn-print-scorecard" class="btn btn-nav">Print / Save PDF</button>
-        <button id="btn-download-result" class="btn btn-nav">Export Result JSON</button>
+        <button id="btn-practice-mistakes" class="btn btn-warning hidden">Practice Mistakes</button>
+        <button id="btn-print-scorecard" class="btn btn-nav">Print / PDF</button>
+        <button id="btn-download-result" class="btn btn-nav">Export JSON</button>
         <button id="btn-retake-exam" class="btn btn-primary">Retake Test</button>
-        <button id="btn-result-home" class="btn btn-outline">Back to Lobby</button>
+        <button id="btn-result-home" class="btn btn-outline">Lobby</button>
       </div>
     </header>
 
     <main class="result-container">
+      <div id="weak-topic-banner" class="weak-topic-banner hidden"></div>
       <!-- Top KPI Cards -->
       <section class="kpi-grid">
         <div class="kpi-card kpi-primary">
@@ -511,9 +541,33 @@
         <h3>Complete Question Paper</h3>
         <button class="modal-close" data-close="modal-qpaper">&times;</button>
       </div>
-      <div class="modal-body scroll-tall" id="qpaper-body"></div>
+      <div class="modal-body scroll-tall">
+        <div class="form-group" style="margin-bottom:12px;">
+          <input id="qpaper-search" type="search" class="form-control" placeholder="Filter questions by keyword or section..." />
+        </div>
+        <div id="qpaper-body"></div>
+      </div>
       <div class="modal-footer">
         <button class="btn btn-primary" data-close="modal-qpaper">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ROUGH PAD / SCRATCHPAD ==================== -->
+  <div id="modal-scratchpad" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3>Rough Sheet / Scratchpad</h3>
+        <button class="modal-close" data-close="modal-scratchpad">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text" style="margin-bottom:8px;">Jot down binary/hex conversions, recurrence relations, truth tables, or rough math cleanly while solving.</p>
+        <textarea id="scratchpad-text" class="form-control code-textarea" rows="9" placeholder="Write rough notes here..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-clear-scratchpad" type="button" class="btn btn-outline">Clear</button>
+        <button type="button" class="btn btn-primary" data-close="modal-scratchpad">Done</button>
       </div>
     </div>
   </div>
@@ -746,7 +800,7 @@ Explanation: Long processes can starve when shorter jobs keep arriving.</code></
     }
   </script>
   <script src="sets/sample-scqp09.js"></script>
-  <script src="engine.js"></script>
-  <script src="app.js"></script>
+  <script src="engine.js?v=1.1.0"></script>
+  <script src="app.js?v=1.1.0"></script>
 </body>
 </html>

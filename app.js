@@ -6,17 +6,64 @@
   const STORAGE_CUSTOM_SETS = "cuet_pg_custom_sets_v1";
   const STORAGE_HISTORY = "cuet_pg_attempt_history_v1";
   const STORAGE_ACTIVE_SESSION = "cuet_pg_active_session_v1";
+  const STORAGE_THEME = "cuet_pg_theme_v1";
+  const STORAGE_FONT_PX = "cuet_pg_font_px_v1";
   const OPTION_LETTERS = ["A", "B", "C", "D"];
 
   const state = {
     sets: [],
     selectedSetId: null,
-    exam: null, // { setTitle, subjectCode, questions, responses, currentIndex, remainingSec, totalDurationSec, config, candidate, activeSection, timerId }
+    exam: null, // { setTitle, subjectCode, questions, responses, currentIndex, remainingSec, totalDurationSec, config, candidate, activeSection, timerId, paused }
     lastEvaluation: null,
-    pendingImport: null
+    pendingImport: null,
+    qFontPx: 15.5
   };
 
   const $ = (id) => document.getElementById(id);
+
+  // ==================== THEME, FONT & MOBILE DRAWER ====================
+  function applyTheme(theme) {
+    const mode = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", mode);
+    try { localStorage.setItem(STORAGE_THEME, mode); } catch {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", mode === "dark" ? "#0b1120" : "#1e3a5f");
+    const lobbyBtn = $("btn-toggle-theme");
+    if (lobbyBtn) lobbyBtn.textContent = mode === "dark" ? "☀ Light" : "🌙 Dark";
+    const examBtn = $("btn-exam-theme");
+    if (examBtn) examBtn.textContent = mode === "dark" ? "☀" : "🌙";
+  }
+
+  function applyQuestionFontSize(px) {
+    const clamped = Math.max(13, Math.min(20, Number(px) || 15.5));
+    state.qFontPx = clamped;
+    document.documentElement.style.setProperty("--q-font-size", `${clamped}px`);
+    try { localStorage.setItem(STORAGE_FONT_PX, String(clamped)); } catch {}
+  }
+
+  function openMobilePalette() {
+    const sb = $("exam-sidebar");
+    const bd = $("palette-backdrop");
+    if (sb) sb.classList.add("mobile-open");
+    if (bd) bd.classList.remove("hidden");
+  }
+
+  function closeMobilePalette() {
+    const sb = $("exam-sidebar");
+    const bd = $("palette-backdrop");
+    if (sb) sb.classList.remove("mobile-open");
+    if (bd) bd.classList.add("hidden");
+  }
+
+  function setExamPaused(paused) {
+    if (!state.exam) return;
+    state.exam.paused = Boolean(paused);
+    const overlay = $("exam-paused-overlay");
+    const btn = $("btn-pause-exam");
+    if (overlay) overlay.classList.toggle("hidden", !state.exam.paused);
+    if (btn) btn.innerHTML = state.exam.paused ? "&#9654; Resume" : "&#9208; Pause";
+    persistActiveSession();
+  }
 
   // ==================== VIEW MANAGEMENT ====================
   function showView(viewId) {
@@ -205,13 +252,15 @@
       config: {
         positiveMarks: Number($("input-pos-marks").value ?? 4),
         negativeMarks: Number($("input-neg-marks").value ?? 1),
-        showTopicDuringExam: $("chk-show-topic").checked
+        showTopicDuringExam: $("chk-show-topic").checked,
+        practiceMode: Boolean($("chk-practice-mode")?.checked)
       },
       candidate: {
         name: $("input-candidate-name").value.trim() || "Candidate",
         rollNo: $("input-roll-no").value.trim() || "263510004219"
       },
       activeSection: "ALL",
+      paused: false,
       timerId: null
     };
 
@@ -249,6 +298,8 @@
 
     ex.responses[ex.currentIndex] = E.markVisited(ex.responses[ex.currentIndex]);
     ex.draftSelection = ex.responses[ex.currentIndex].selectedIndex;
+    closeMobilePalette();
+    setExamPaused(Boolean(ex.paused));
 
     showView("view-exam");
     renderSectionTabs();
@@ -262,7 +313,7 @@
     if (state.exam.timerId) clearInterval(state.exam.timerId);
     updateTimerUI();
     state.exam.timerId = setInterval(() => {
-      if (!state.exam) return;
+      if (!state.exam || state.exam.paused) return;
       state.exam.remainingSec -= 1;
       const curResp = state.exam.responses[state.exam.currentIndex];
       if (curResp) curResp.timeSpentSec = (curResp.timeSpentSec || 0) + 1;
@@ -361,6 +412,36 @@
       row.append(radio, keySpan, textSpan);
       optsBox.appendChild(row);
     });
+
+    renderInstantFeedbackBox(q, selected, ex.config?.practiceMode);
+    const mobilePalBtn = $("btn-mobile-palette");
+    if (mobilePalBtn) {
+      mobilePalBtn.innerHTML = `&#9776; ${idx + 1}/${ex.questions.length}`;
+    }
+  }
+
+  function renderInstantFeedbackBox(q, selected, practiceMode) {
+    const fb = $("q-instant-feedback");
+    if (!fb) return;
+    if (!practiceMode || selected === null || selected === undefined) {
+      fb.classList.add("hidden");
+      fb.className = "q-instant-feedback hidden";
+      fb.innerHTML = "";
+      return;
+    }
+    const hasKey = q.correctIndex !== null && q.correctIndex !== undefined && q.correctIndex >= 0;
+    if (!hasKey) {
+      fb.className = "q-instant-feedback";
+      fb.innerHTML = `<strong>Practice Mode:</strong> No answer key provided for this question yet.`;
+      return;
+    }
+    const isOk = selected === q.correctIndex;
+    const rightAns = `(${OPTION_LETTERS[q.correctIndex]}) ${q.options[q.correctIndex] || ""}`;
+    fb.className = `q-instant-feedback ${isOk ? "is-ok" : "is-bad"}`;
+    fb.innerHTML = `
+      <div><strong>${isOk ? "✓ Correct!" : "✗ Incorrect."}</strong> Correct Answer: <strong>${rightAns}</strong></div>
+      ${q.explanation ? `<div style="margin-top:6px;"><strong>Explanation:</strong> ${q.explanation}</div>` : ""}
+    `;
   }
 
   function renderPalette() {
@@ -401,9 +482,12 @@
     ex.currentIndex = targetIdx;
     ex.responses[targetIdx] = E.markVisited(ex.responses[targetIdx]);
     ex.draftSelection = ex.responses[targetIdx].selectedIndex;
+    if (window.innerWidth <= 920) closeMobilePalette();
     renderCurrentQuestion();
     renderPalette();
     persistActiveSession();
+    const sc = $("question-scroll-area");
+    if (sc) sc.scrollTop = 0;
   }
 
   function moveNext() {
@@ -470,20 +554,41 @@
 
   function openQuestionPaperModal() {
     const ex = state.exam;
-    $("qpaper-body").innerHTML = ex.questions
-      .map(
-        (q, i) => `
+    const searchEl = $("qpaper-search");
+    if (searchEl) searchEl.value = "";
+    renderQuestionPaperItems("");
+    openModal("modal-qpaper");
+  }
+
+  function renderQuestionPaperItems(query) {
+    const ex = state.exam;
+    if (!ex) return;
+    const qLower = (query || "").trim().toLowerCase();
+    const items = ex.questions
+      .map((q, i) => ({ q, i }))
+      .filter(({ q, i }) => {
+        if (!qLower) return true;
+        return (
+          `q${i + 1}`.includes(qLower) ||
+          (q.section || "").toLowerCase().includes(qLower) ||
+          (q.question || "").toLowerCase().includes(qLower)
+        );
+      });
+    $("qpaper-body").innerHTML = items.length
+      ? items
+          .map(
+            ({ q, i }) => `
       <div class="qpaper-item">
         <div><strong>Q${i + 1}.</strong> <span class="muted-text">[${escapeHtml(q.section)}]</span></div>
         <div style="margin:6px 0">${q.question}</div>
-        <div style="font-size:13px; color:#334155">
+        <div style="font-size:13px; opacity:0.88">
           ${q.options.map((o, idx) => `<div><strong>(${OPTION_LETTERS[idx]})</strong> ${o}</div>`).join("")}
         </div>
       </div>
     `
-      )
-      .join("");
-    openModal("modal-qpaper");
+          )
+          .join("")
+      : `<p class="muted-text">No questions match "${escapeHtml(query)}".</p>`;
   }
 
   // ==================== RESULT & REVIEW ====================
@@ -500,8 +605,11 @@
     const elapsedSec = Math.max(1, ex.totalDurationSec - Math.max(0, ex.remainingSec));
     evaluation.elapsedSec = elapsedSec;
     evaluation.autoSubmitted = autoSubmitted;
+    evaluation.setId = ex.setId;
     evaluation.setTitle = ex.setTitle;
     evaluation.subjectCode = ex.subjectCode;
+    evaluation.config = { ...ex.config };
+    evaluation.candidate = { ...ex.candidate };
     state.lastEvaluation = evaluation;
 
     // Save to history & clear active session
@@ -563,7 +671,60 @@
       })
       .join("");
 
+    const weakBanner = $("weak-topic-banner");
+    if (weakBanner) {
+      const weak = ev.topics
+        .filter((t) => t.correct + t.incorrect > 0)
+        .map((t) => ({ section: t.section, acc: t.correct / (t.correct + t.incorrect), missed: t.incorrect + t.unattempted }))
+        .filter((t) => t.acc < 0.7 || t.missed > 0)
+        .sort((a, b) => a.acc - b.acc);
+      if (weak.length > 0 && ev.incorrect + ev.unattempted > 0) {
+        const topWeak = weak.slice(0, 2).map((w) => `<strong>${escapeHtml(w.section)}</strong> (${Math.round(w.acc * 100)}% acc)`).join(", ");
+        weakBanner.innerHTML = `💡 <strong>Focus Area for Revision:</strong> ${topWeak}. Tap <em>Retry Mistakes</em> to drill only your incorrect &amp; skipped questions.`;
+        weakBanner.classList.remove("hidden");
+      } else {
+        weakBanner.classList.add("hidden");
+      }
+    }
+
+    const mistakeBtn = $("btn-practice-mistakes");
+    if (mistakeBtn) {
+      const missCount = ev.details.filter((d) => d.outcome === "incorrect" || d.outcome === "unattempted").length;
+      mistakeBtn.classList.toggle("hidden", missCount === 0);
+      mistakeBtn.textContent = `Retry Mistakes (${missCount})`;
+    }
+
     renderReviewCards("all");
+  }
+
+  function startMistakesRetry() {
+    const ev = state.lastEvaluation;
+    if (!ev) return;
+    const missedQs = ev.details
+      .filter((d) => d.outcome === "incorrect" || d.outcome === "unattempted")
+      .map((d) => ({ ...d.question }));
+    if (missedQs.length === 0) return;
+
+    const totalSec = Math.max(5 * 60, missedQs.length * 90);
+    const baseCfg = ev.config || state.exam?.config || { positiveMarks: 4, negativeMarks: 1 };
+    const baseCand = ev.candidate || state.exam?.candidate || { name: "Candidate", rollNo: "263510004219" };
+    state.exam = {
+      setId: ev.setId || state.exam?.setId,
+      setTitle: `${ev.setTitle} — Mistakes Drill (${missedQs.length} Qs)`,
+      subjectCode: ev.subjectCode,
+      questions: missedQs,
+      responses: E.createInitialResponses(missedQs),
+      currentIndex: 0,
+      draftSelection: null,
+      remainingSec: totalSec,
+      totalDurationSec: totalSec,
+      config: { ...baseCfg, practiceMode: true },
+      candidate: { ...baseCand },
+      activeSection: "ALL",
+      paused: false,
+      timerId: null
+    };
+    enterExamView();
   }
 
   function renderReviewCards(filter) {
@@ -801,6 +962,61 @@
       }
     });
 
+    $("btn-mobile-palette")?.addEventListener("click", openMobilePalette);
+    $("btn-close-palette-mobile")?.addEventListener("click", closeMobilePalette);
+    $("palette-backdrop")?.addEventListener("click", closeMobilePalette);
+
+    $("btn-toggle-theme")?.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+    $("btn-exam-theme")?.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+    $("btn-font-dec")?.addEventListener("click", () => applyQuestionFontSize(state.qFontPx - 1));
+    $("btn-font-inc")?.addEventListener("click", () => applyQuestionFontSize(state.qFontPx + 1));
+
+    $("btn-pause-exam")?.addEventListener("click", () => {
+      if (state.exam) setExamPaused(!state.exam.paused);
+    });
+    $("btn-resume-paused")?.addEventListener("click", () => setExamPaused(false));
+
+    $("btn-scratchpad")?.addEventListener("click", () => openModal("modal-scratchpad"));
+    $("btn-clear-scratchpad")?.addEventListener("click", () => {
+      const sp = $("scratchpad-text");
+      if (sp) sp.value = "";
+    });
+    $("qpaper-search")?.addEventListener("input", (e) => renderQuestionPaperItems(e.target.value));
+
+    // Touch swipe left/right on question area for mobile navigation
+    const qScroll = $("question-scroll-area");
+    if (qScroll) {
+      let touchX0 = null;
+      let touchY0 = null;
+      qScroll.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || e.target.closest("pre")) {
+          touchX0 = null;
+          return;
+        }
+        touchX0 = e.touches[0].clientX;
+        touchY0 = e.touches[0].clientY;
+      }, { passive: true });
+      qScroll.addEventListener("touchend", (e) => {
+        if (touchX0 === null || !state.exam || state.exam.paused) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchX0;
+        const dy = Math.abs(t.clientY - touchY0);
+        touchX0 = null;
+        if (Math.abs(dx) >= 75 && dy <= 55) {
+          if (dx < 0) moveNext();
+          else movePrev();
+        }
+      }, { passive: true });
+    }
+
+    $("btn-practice-mistakes")?.addEventListener("click", startMistakesRetry);
+
     $("btn-toggle-sidebar").addEventListener("click", () => {
       const sb = $("exam-sidebar");
       sb.classList.toggle("collapsed");
@@ -881,13 +1097,49 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeMenu();
+        closeMobilePalette();
         document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden"));
+        return;
+      }
+      const inExam = $("view-exam")?.classList.contains("active");
+      const anyModalOpen = document.querySelector(".modal:not(.hidden)");
+      const tag = (e.target?.tagName || "").toLowerCase();
+      if (!inExam || anyModalOpen || tag === "input" || tag === "textarea" || tag === "select" || !state.exam || state.exam.paused) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (["1", "2", "3", "4"].includes(k)) {
+        const idx = Number(k) - 1;
+        if (idx < state.exam.questions[state.exam.currentIndex].options.length) {
+          state.exam.draftSelection = idx;
+          renderCurrentQuestion();
+        }
+      } else if (["a", "b", "c", "d"].includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const idx = k.charCodeAt(0) - 97;
+        if (idx < state.exam.questions[state.exam.currentIndex].options.length) {
+          state.exam.draftSelection = idx;
+          renderCurrentQuestion();
+        }
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault(); moveNext();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault(); movePrev();
+      } else if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault(); handleSaveAndNext();
+      } else if (k === "m" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault(); handleMarkAndNext();
       }
     });
   }
 
   // ==================== INIT ====================
   function init() {
+    try {
+      applyTheme(localStorage.getItem(STORAGE_THEME) || "light");
+      applyQuestionFontSize(localStorage.getItem(STORAGE_FONT_PX) || 15.5);
+    } catch {
+      applyTheme("light");
+    }
     loadAllSets();
     renderAttemptHistory();
     checkResumeBanner();
