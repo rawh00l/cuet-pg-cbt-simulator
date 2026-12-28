@@ -295,28 +295,15 @@
         </div>
       </div>
       <div class="exam-top-controls">
-        <button id="btn-mobile-palette" type="button" class="btn-topbar btn-topbar-palette" title="Open Question Palette"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Palette</span></button>
-        <div class="dropdown-wrap" id="exam-menu-wrap">
-          <button id="btn-exam-menu" type="button" class="btn-topbar" aria-haspopup="menu" aria-expanded="false" title="More tools &amp; display options">
-            <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
-            <span class="hide-xs">Options</span>
-          </button>
-          <div id="exam-menu-dropdown" class="dropdown-menu exam-dropdown-menu hidden" role="menu">
-            <button id="btn-scratchpad" type="button" class="dropdown-item" role="menuitem"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Rough Pad</span></button>
-            <button id="btn-question-paper" type="button" class="dropdown-item" role="menuitem"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><span>Question Paper</span></button>
-            <button id="btn-exam-instructions" type="button" class="dropdown-item" role="menuitem"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Instructions</span></button>
-            <div class="dropdown-divider"></div>
-            <div class="dropdown-font-row">
-              <span class="dropdown-font-label">Text Size</span>
-              <div class="dropdown-font-btns">
-                <button id="btn-font-dec" type="button" class="btn-q-font" title="Smaller text">A-</button>
-                <button id="btn-font-inc" type="button" class="btn-q-font" title="Larger text">A+</button>
-              </div>
-            </div>
-            <button id="btn-exam-theme" type="button" class="dropdown-item" role="menuitem" aria-label="Toggle theme"></button>
-            <button id="btn-toggle-fullscreen" type="button" class="dropdown-item" role="menuitem" title="Toggle Fullscreen"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span>Toggle Fullscreen</span></button>
-          </div>
-        </div>
+        <button id="btn-header-mark" type="button" class="btn-topbar" title="Mark for Review" aria-label="Mark for Review">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4.5L16 13H5"/></svg>
+          <span class="hide-xs">Mark</span>
+        </button>
+        <button id="btn-header-save" type="button" class="btn-topbar" title="Save current answer" aria-label="Save current answer">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+          <span class="hide-xs">Save</span>
+        </button>
+        <button id="btn-mobile-palette" type="button" class="btn-topbar btn-topbar-palette" title="Open Question Palette" aria-label="Open Question Palette"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>1/1</span></button>
       </div>
     </header>
 
@@ -349,7 +336,7 @@
             <span class="q-number-label" id="q-number-label">Question 1</span>
             <span id="q-mode-pill" class="q-mode-pill hidden"></span>
             <span id="q-topic-pill" class="q-topic-pill hidden"></span>
-            <span id="q-unsaved-pill" class="q-unsaved-pill hidden" title="Click Save &amp; Next to lock this answer">Unsaved</span>
+            <span id="q-unsaved-pill" class="q-unsaved-pill hidden" title="Tap Save or Save &amp; Next to lock this answer">Unsaved</span>
           </div>
           <div class="q-header-right">
             <span class="q-marks-tag" id="q-marks-tag">+4 / -1</span>
@@ -362,16 +349,12 @@
           <div id="q-instant-feedback" class="q-instant-feedback hidden"></div>
         </div>
 
-        <!-- Clean Standard CBT Action Footer -->
-        <footer class="question-action-bar">
-          <div class="action-group-left">
-            <button id="btn-clear-response" type="button" class="btn-nta btn-nta-neutral">Clear</button>
-            <button id="btn-mark-next" type="button" class="btn-nta btn-nta-amber">Mark for Review</button>
-          </div>
+        <!-- Minimal Standard CBT Action Footer -->
+        <footer class="question-action-bar question-action-bar-minimal">
+          <button id="btn-prev-q" type="button" class="btn-nta btn-nta-outline">&larr; Prev</button>
           <div class="action-group-right">
-            <button id="btn-prev-q" type="button" class="btn-nta btn-nta-outline">&larr; Prev</button>
             <button id="btn-save-next" type="button" class="btn-nta btn-nta-green">Save &amp; Next</button>
-            <button id="btn-submit-exam" type="button" class="btn-nta btn-nta-submit">Submit</button>
+            <button id="btn-submit-exam" type="button" class="btn-nta btn-nta-submit hidden">Submit</button>
           </div>
         </footer>
       </section>

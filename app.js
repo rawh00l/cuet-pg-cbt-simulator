@@ -455,9 +455,17 @@
       radio.value = oIdx;
       radio.checked = selected === oIdx;
 
-      // Clicking radio/row selects; in Instant Practice Mode auto-saves & reveals answer immediately
+      // Clicking an already-selected option toggles it OFF and clears the response (replaces Clear button)
       row.addEventListener("click", (ev) => {
         ev.preventDefault();
+        if (selected === oIdx) {
+          ex.draftSelection = null;
+          ex.responses[idx] = E.applyClearResponse(ex.responses[idx]);
+          renderCurrentQuestion();
+          renderPalette();
+          persistActiveSession();
+          return;
+        }
         if (isPractice) {
           ex.draftSelection = oIdx;
           ex.responses[idx] = E.applySaveAndNext(ex.responses[idx], oIdx);
@@ -465,7 +473,7 @@
           renderPalette();
           persistActiveSession();
         } else {
-          ex.draftSelection = ex.draftSelection === oIdx ? null : oIdx;
+          ex.draftSelection = oIdx;
           renderCurrentQuestion();
         }
       });
@@ -486,6 +494,24 @@
     if (mobilePalBtn) {
       mobilePalBtn.innerHTML = `${ICONS.menu}<span>${idx + 1}/${ex.questions.length}</span>`;
     }
+
+    // Highlight header Mark & Save buttons based on current question state
+    const isMarked = resp.status === "marked" || resp.status === "answered_marked";
+    const isSavedAns = resp.selectedIndex !== null && resp.selectedIndex !== undefined;
+    const markBtn = $("btn-header-mark");
+    if (markBtn) markBtn.classList.toggle("is-marked", isMarked);
+    const saveBtn = $("btn-header-save");
+    if (saveBtn) saveBtn.classList.toggle("is-saved", isSavedAns && selected === resp.selectedIndex);
+
+    // Show Prev disabled on Q1, and Submit ONLY on the last question
+    const isFirst = idx === 0;
+    const isLast = idx === ex.questions.length - 1;
+    const prevBtn = $("btn-prev-q");
+    if (prevBtn) prevBtn.disabled = isFirst;
+    const saveNextBtn = $("btn-save-next");
+    if (saveNextBtn) saveNextBtn.classList.toggle("hidden", isLast);
+    const submitBtn = $("btn-submit-exam");
+    if (submitBtn) submitBtn.classList.toggle("hidden", !isLast);
   }
 
   function renderInstantFeedbackBox(q, selected, practiceMode) {
@@ -608,6 +634,13 @@
   }
 
   function openSubmitModal() {
+    // Save any pending choice on the active (last) question before summarizing
+    const ex = state.exam;
+    if (ex && ex.draftSelection !== undefined && ex.draftSelection !== null) {
+      ex.responses[ex.currentIndex] = E.applySaveAndNext(ex.responses[ex.currentIndex], ex.draftSelection);
+      renderPalette();
+      persistActiveSession();
+    }
     const counts = E.computePaletteCounts(state.exam.responses);
     $("submit-summary-tbody").innerHTML = `
       <tr><td>Total Questions</td><td><strong>${state.exam.questions.length}</strong></td></tr>
@@ -1304,8 +1337,33 @@
     });
     $("btn-start-exam").addEventListener("click", startNewExam);
 
-    // Live Exam Actions (optional chaining keeps removed legacy buttons safe)
+    // Live Exam Actions (minimal clean layout)
     $("btn-save-next")?.addEventListener("click", handleSaveAndNext);
+    $("btn-header-save")?.addEventListener("click", () => {
+      const ex = state.exam;
+      if (!ex) return;
+      ex.responses[ex.currentIndex] = E.applySaveAndNext(ex.responses[ex.currentIndex], ex.draftSelection);
+      renderCurrentQuestion();
+      renderPalette();
+      persistActiveSession();
+    });
+    $("btn-header-mark")?.addEventListener("click", () => {
+      const ex = state.exam;
+      if (!ex) return;
+      const curResp = ex.responses[ex.currentIndex];
+      const wasMarked = curResp.status === "marked" || curResp.status === "answered_marked";
+      if (wasMarked) {
+        const effSel = ex.draftSelection !== undefined ? ex.draftSelection : curResp.selectedIndex;
+        ex.responses[ex.currentIndex] = (effSel !== null && effSel !== undefined)
+          ? E.applySaveAndNext(curResp, effSel)
+          : E.applyClearResponse(curResp);
+      } else {
+        ex.responses[ex.currentIndex] = E.applySaveAndMark(curResp, ex.draftSelection);
+      }
+      renderCurrentQuestion();
+      renderPalette();
+      persistActiveSession();
+    });
     $("btn-save-mark")?.addEventListener("click", handleSaveAndMark);
     $("btn-mark-next")?.addEventListener("click", handleMarkAndNext);
     $("btn-clear-response")?.addEventListener("click", handleClearResponse);
@@ -1314,36 +1372,18 @@
     $("btn-submit-exam")?.addEventListener("click", openSubmitModal);
     $("btn-confirm-submit")?.addEventListener("click", () => finalizeAndSubmitExam(false));
 
-    // Compact Exam Options Dropdown Menu
-    const examMenuBtn = $("btn-exam-menu");
-    const examMenuDrop = $("exam-menu-dropdown");
-    const closeExamMenu = () => {
-      if (examMenuDrop) examMenuDrop.classList.add("hidden");
-      if (examMenuBtn) examMenuBtn.setAttribute("aria-expanded", "false");
-    };
-    examMenuBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!examMenuDrop) return;
-      const willOpen = examMenuDrop.classList.contains("hidden");
-      examMenuDrop.classList.toggle("hidden", !willOpen);
-      examMenuBtn.setAttribute("aria-expanded", String(willOpen));
-    });
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest("#exam-menu-wrap")) closeExamMenu();
-    });
-
-    $("btn-question-paper")?.addEventListener("click", () => { closeExamMenu(); openQuestionPaperModal(); });
-    $("btn-exam-instructions")?.addEventListener("click", () => { closeExamMenu(); openModal("modal-instructions"); });
-    $("btn-toggle-fullscreen")?.addEventListener("click", () => {
-      closeExamMenu();
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
+    $("btn-mobile-palette")?.addEventListener("click", () => {
+      const sb = $("exam-sidebar");
+      const view = $("view-exam");
+      if (window.innerWidth > 920 && sb && sb.classList.contains("collapsed")) {
+        sb.classList.remove("collapsed");
+        if (view) view.classList.remove("palette-hidden");
+        const tog = $("btn-toggle-sidebar");
+        if (tog) tog.innerHTML = "&rsaquo;";
       } else {
-        document.exitFullscreen?.().catch(() => {});
+        openMobilePalette();
       }
     });
-
-    $("btn-mobile-palette")?.addEventListener("click", openMobilePalette);
     $("btn-close-palette-mobile")?.addEventListener("click", closeMobilePalette);
     $("palette-backdrop")?.addEventListener("click", closeMobilePalette);
 
@@ -1402,8 +1442,10 @@
 
     $("btn-toggle-sidebar").addEventListener("click", () => {
       const sb = $("exam-sidebar");
-      sb.classList.toggle("collapsed");
-      $("btn-toggle-sidebar").innerHTML = sb.classList.contains("collapsed") ? "&lsaquo;" : "&rsaquo;";
+      const view = $("view-exam");
+      const collapsed = sb.classList.toggle("collapsed");
+      if (view) view.classList.toggle("palette-hidden", collapsed);
+      $("btn-toggle-sidebar").innerHTML = collapsed ? "&lsaquo;" : "&rsaquo;";
     });
 
     // Result Screen
