@@ -5,6 +5,7 @@
   const E = window.CBTEngine;
   const STORAGE_CUSTOM_SETS = "cuet_pg_custom_sets_v1";
   const STORAGE_HISTORY = "cuet_pg_attempt_history_v1";
+  const STORAGE_SAVED_QUESTIONS = "cuet_pg_saved_questions_v1";
   const STORAGE_ACTIVE_SESSION = "cuet_pg_active_session_v1";
   const STORAGE_THEME = "cuet_pg_theme_v1";
   const STORAGE_FONT_PX = "cuet_pg_font_px_v1";
@@ -89,6 +90,7 @@
   function showView(viewId) {
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     $(viewId).classList.add("active");
+    if (viewId === "view-lobby") renderSavedQuestions();
   }
 
   function openModal(id) {
@@ -159,6 +161,162 @@
     $("input-pos-marks").value = s.positiveMarks ?? 4;
     $("input-neg-marks").value = s.negativeMarks ?? 1;
     delBtn.classList.toggle("hidden", !s.isCustom);
+  }
+
+  function getSavedQuestions() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_SAVED_QUESTIONS) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function setSavedQuestions(arr) {
+    try { localStorage.setItem(STORAGE_SAVED_QUESTIONS, JSON.stringify(arr)); } catch {}
+  }
+
+  function makeQuestionFingerprint(q) {
+    const plain = String(q?.question || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    return plain.slice(0, 180);
+  }
+
+  function isQuestionBookmarked(q) {
+    const fp = makeQuestionFingerprint(q);
+    return getSavedQuestions().some((item) => item.fp === fp);
+  }
+
+  function toggleBookmarkQuestion(q, metaTitle) {
+    const fp = makeQuestionFingerprint(q);
+    const list = getSavedQuestions();
+    const existingIdx = list.findIndex((item) => item.fp === fp);
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+      setSavedQuestions(list);
+      return false;
+    }
+    list.unshift({
+      fp,
+      id: q.id || `sq-${Date.now()}`,
+      question: q.question,
+      options: Array.isArray(q.options) ? q.options.slice() : [],
+      correctIndex: q.correctIndex,
+      explanation: q.explanation || "",
+      section: q.section || "General",
+      setTitle: metaTitle || "Saved Set",
+      savedAt: Date.now()
+    });
+    setSavedQuestions(list.slice(0, 200));
+    return true;
+  }
+
+  function renderSavedQuestions() {
+    const container = $("saved-questions-list");
+    const countEl = $("saved-q-count");
+    const practiceBtn = $("btn-practice-saved");
+    const clearBtn = $("btn-clear-saved-q");
+    if (!container) return;
+
+    const list = getSavedQuestions();
+    if (countEl) countEl.textContent = String(list.length);
+    if (practiceBtn) practiceBtn.classList.toggle("hidden", list.length === 0);
+    if (clearBtn) clearBtn.classList.toggle("hidden", list.length === 0);
+
+    if (list.length === 0) {
+      container.innerHTML = `<p class="muted-text">Tap the Save bookmark during a test to keep questions here for quick revision.</p>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    list.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "saved-q-item";
+      const stemDiv = document.createElement("div");
+      stemDiv.className = "saved-q-stem";
+      stemDiv.innerHTML = item.question;
+
+      const meta = document.createElement("div");
+      meta.className = "saved-q-meta";
+      meta.textContent = `${item.section || "General"} • ${item.setTitle || "Saved"}`;
+
+      const ansBox = document.createElement("div");
+      ansBox.className = "saved-q-ans hidden";
+      const hasKey = item.correctIndex !== null && item.correctIndex !== undefined && item.correctIndex >= 0;
+      const optsHtml = (item.options || [])
+        .map((o, oi) => `<div class="saved-q-opt ${hasKey && oi === item.correctIndex ? "is-correct" : ""}">(${OPTION_LETTERS[oi] || oi + 1}) ${o}</div>`)
+        .join("");
+      ansBox.innerHTML = optsHtml + (item.explanation ? `<div class="saved-q-exp">${item.explanation}</div>` : "");
+
+      const actions = document.createElement("div");
+      actions.className = "saved-q-actions";
+
+      const togBtn = document.createElement("button");
+      togBtn.type = "button";
+      togBtn.className = "btn btn-xs btn-outline";
+      togBtn.textContent = "Show Answer";
+      togBtn.addEventListener("click", () => {
+        const opening = ansBox.classList.contains("hidden");
+        ansBox.classList.toggle("hidden", !opening);
+        togBtn.textContent = opening ? "Hide Answer" : "Show Answer";
+      });
+
+      const remBtn = document.createElement("button");
+      remBtn.type = "button";
+      remBtn.className = "btn btn-xs btn-outline";
+      remBtn.textContent = "Remove";
+      remBtn.addEventListener("click", () => {
+        const cur = getSavedQuestions();
+        cur.splice(idx, 1);
+        setSavedQuestions(cur);
+        renderSavedQuestions();
+      });
+
+      actions.append(togBtn, remBtn);
+      card.append(meta, stemDiv, ansBox, actions);
+      container.appendChild(card);
+    });
+  }
+
+  function startSavedQuestionsPractice() {
+    const list = getSavedQuestions();
+    if (!list.length) return;
+    const questions = list.map((item, i) => ({
+      id: `saved-${i + 1}`,
+      section: item.section || "Saved Questions",
+      question: item.question,
+      options: item.options || [],
+      correctIndex: item.correctIndex,
+      explanation: item.explanation || ""
+    }));
+    const durMin = Math.max(5, Math.ceil(questions.length * 1.2));
+    state.exam = {
+      setId: "saved-questions",
+      setTitle: "Saved Questions Revision",
+      subjectCode: "SAVED",
+      questions,
+      responses: E.createInitialResponses(questions),
+      currentIndex: 0,
+      draftSelection: null,
+      remainingSec: durMin * 60,
+      totalDurationSec: durMin * 60,
+      config: {
+        positiveMarks: 4,
+        negativeMarks: 1,
+        showTopicDuringExam: true,
+        practiceMode: isPracticeModeSelected()
+      },
+      candidate: {
+        name: $("input-candidate-name")?.value.trim() || "Candidate",
+        rollNo: $("input-roll-no")?.value.trim() || "263510004219"
+      },
+      activeSection: "ALL",
+      paused: false,
+      timerId: null
+    };
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    enterExamView();
   }
 
   function renderAttemptHistory() {
@@ -335,7 +493,11 @@
   // ==================== LIVE EXAM ENGINE ====================
   function enterExamView() {
     const ex = state.exam;
-    $("exam-header-title").textContent = `${ex.subjectCode} — ${ex.setTitle}`;
+    const titleTxt = `${ex.subjectCode} — ${ex.setTitle}`;
+    const hdrEl = $("exam-header-title");
+    if (hdrEl) hdrEl.textContent = titleTxt;
+    const paperEl = $("sidebar-paper-title");
+    if (paperEl) paperEl.textContent = titleTxt;
     $("sidebar-cand-name").textContent = ex.candidate.name;
     $("sidebar-cand-roll").textContent = ex.candidate.rollNo;
     $("q-marks-tag").textContent = `Marks: +${ex.config.positiveMarks} | -${ex.config.negativeMarks}`;
@@ -385,23 +547,20 @@
   function renderSectionTabs() {
     const ex = state.exam;
     const sections = ["ALL", ...new Set(ex.questions.map((q) => q.section || "Computer Science"))];
-    const container = $("exam-section-tabs");
-    container.innerHTML = "";
-
+    const sel = $("exam-section-select");
+    if (!sel) return;
+    sel.innerHTML = "";
     sections.forEach((sec) => {
-      const btn = document.createElement("button");
-      btn.className = `section-tab ${ex.activeSection === sec ? "active" : ""}`;
-      btn.textContent = sec === "ALL" ? `All Questions (${ex.questions.length})` : sec;
-      btn.addEventListener("click", () => {
-        ex.activeSection = sec;
-        if (sec !== "ALL") {
-          const firstIdx = ex.questions.findIndex((q) => (q.section || "Computer Science") === sec);
-          if (firstIdx >= 0) navigateToQuestion(firstIdx);
-        }
-        renderSectionTabs();
-        renderPalette();
-      });
-      container.appendChild(btn);
+      const opt = document.createElement("option");
+      opt.value = sec;
+      if (sec === "ALL") {
+        opt.textContent = `All Questions (${ex.questions.length})`;
+      } else {
+        const cnt = ex.questions.filter((q) => (q.section || "Computer Science") === sec).length;
+        opt.textContent = `${sec} (${cnt})`;
+      }
+      if (ex.activeSection === sec) opt.selected = true;
+      sel.appendChild(opt);
     });
   }
 
@@ -440,6 +599,7 @@
     const isPractice = Boolean(ex.config?.practiceMode);
     const hasKey = q.correctIndex !== null && q.correctIndex !== undefined && q.correctIndex >= 0;
     const hasPicked = selected !== null && selected !== undefined;
+    const isPracticeLocked = isPractice && resp.selectedIndex !== null && resp.selectedIndex !== undefined;
 
     q.options.forEach((optText, oIdx) => {
       const row = document.createElement("label");
@@ -448,16 +608,28 @@
         if (oIdx === q.correctIndex) extraCls += " practice-correct";
         else if (oIdx === selected) extraCls += " practice-wrong";
       }
+      if (isPracticeLocked) extraCls += " practice-locked";
       row.className = `q-option-row ${extraCls}`.trim();
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "cbt-option";
       radio.value = oIdx;
       radio.checked = selected === oIdx;
+      if (isPracticeLocked) radio.disabled = true;
 
-      // Clicking an already-selected option toggles it OFF and clears the response (replaces Clear button)
+      // In Instant Practice Mode, lock choice immediately after first selection (cannot change!).
+      // In Exam Mode, clicking the already-selected option toggles it OFF and clears it.
       row.addEventListener("click", (ev) => {
         ev.preventDefault();
+        if (isPractice) {
+          if (isPracticeLocked) return;
+          ex.draftSelection = oIdx;
+          ex.responses[idx] = E.applySaveAndNext(ex.responses[idx], oIdx);
+          renderCurrentQuestion();
+          renderPalette();
+          persistActiveSession();
+          return;
+        }
         if (selected === oIdx) {
           ex.draftSelection = null;
           ex.responses[idx] = E.applyClearResponse(ex.responses[idx]);
@@ -466,16 +638,8 @@
           persistActiveSession();
           return;
         }
-        if (isPractice) {
-          ex.draftSelection = oIdx;
-          ex.responses[idx] = E.applySaveAndNext(ex.responses[idx], oIdx);
-          renderCurrentQuestion();
-          renderPalette();
-          persistActiveSession();
-        } else {
-          ex.draftSelection = oIdx;
-          renderCurrentQuestion();
-        }
+        ex.draftSelection = oIdx;
+        renderCurrentQuestion();
       });
 
       const keySpan = document.createElement("span");
@@ -495,13 +659,18 @@
       mobilePalBtn.innerHTML = `${ICONS.menu}<span>${idx + 1}/${ex.questions.length}</span>`;
     }
 
-    // Highlight header Mark & Save buttons based on current question state
+    // Highlight header Mark (review flag) & Save (Dashboard bookmark) buttons
     const isMarked = resp.status === "marked" || resp.status === "answered_marked";
-    const isSavedAns = resp.selectedIndex !== null && resp.selectedIndex !== undefined;
+    const isSavedBookmarked = isQuestionBookmarked(q);
     const markBtn = $("btn-header-mark");
     if (markBtn) markBtn.classList.toggle("is-marked", isMarked);
     const saveBtn = $("btn-header-save");
-    if (saveBtn) saveBtn.classList.toggle("is-saved", isSavedAns && selected === resp.selectedIndex);
+    if (saveBtn) {
+      saveBtn.classList.toggle("is-saved", isSavedBookmarked);
+      saveBtn.setAttribute("title", isSavedBookmarked ? "Saved to Dashboard (click to remove)" : "Save question to Dashboard");
+      const lbl = saveBtn.querySelector("span");
+      if (lbl) lbl.textContent = isSavedBookmarked ? "Saved" : "Save";
+    }
 
     // Show Prev disabled on Q1, and Submit ONLY on the last question
     const isFirst = idx === 0;
@@ -1337,15 +1506,32 @@
     });
     $("btn-start-exam").addEventListener("click", startNewExam);
 
-    // Live Exam Actions (minimal clean layout)
+    // Live Exam Actions (single compact bar + Dashboard Bookmark Save)
+    $("exam-section-select")?.addEventListener("change", (e) => {
+      const ex = state.exam;
+      if (!ex) return;
+      const sec = e.target.value;
+      ex.activeSection = sec;
+      if (sec !== "ALL") {
+        const firstIdx = ex.questions.findIndex((q) => (q.section || "Computer Science") === sec);
+        if (firstIdx >= 0) navigateToQuestion(firstIdx);
+      }
+      renderPalette();
+    });
     $("btn-save-next")?.addEventListener("click", handleSaveAndNext);
     $("btn-header-save")?.addEventListener("click", () => {
       const ex = state.exam;
       if (!ex) return;
-      ex.responses[ex.currentIndex] = E.applySaveAndNext(ex.responses[ex.currentIndex], ex.draftSelection);
+      const q = ex.questions[ex.currentIndex];
+      toggleBookmarkQuestion(q, ex.setTitle);
       renderCurrentQuestion();
-      renderPalette();
-      persistActiveSession();
+      renderSavedQuestions();
+    });
+    $("btn-practice-saved")?.addEventListener("click", startSavedQuestionsPractice);
+    $("btn-clear-saved-q")?.addEventListener("click", () => {
+      if (!confirm("Remove all saved questions from your dashboard?")) return;
+      setSavedQuestions([]);
+      renderSavedQuestions();
     });
     $("btn-header-mark")?.addEventListener("click", () => {
       const ex = state.exam;
@@ -1588,6 +1774,7 @@
     }
     loadAllSets();
     renderAttemptHistory();
+    renderSavedQuestions();
     checkResumeBanner();
     bindEvents();
   }

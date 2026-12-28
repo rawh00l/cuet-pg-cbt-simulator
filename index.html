@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1e293b" />
   <title>CUET PG (SCQP09) — NTA CBT Exam Simulator</title>
-  <link rel="stylesheet" href="styles.css?v=1.2.2" />
+  <link rel="stylesheet" href="styles.css?v=1.3.0" />
 </head>
 <body>
   <!-- ==================== VIEW 1: SETUP & TEST LOBBY ==================== -->
@@ -151,6 +151,21 @@
 
           <div class="card">
             <div class="card-header row-between">
+              <h2>Saved Questions <span id="saved-q-count" class="saved-count-badge">0</span></h2>
+              <div style="display:flex;gap:6px;">
+                <button id="btn-practice-saved" type="button" class="btn btn-xs btn-primary hidden">Practice</button>
+                <button id="btn-clear-saved-q" type="button" class="btn btn-xs btn-outline hidden">Clear</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="saved-questions-list" class="saved-q-list">
+                <p class="muted-text">Tap the Save bookmark during a test to keep questions here for quick revision.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header row-between">
               <h2>Recent Attempts</h2>
               <button id="btn-clear-history" class="btn btn-xs btn-outline">Clear</button>
             </div>
@@ -286,38 +301,28 @@
 
   <!-- ==================== VIEW 3: LIVE NTA CBT EXAM INTERFACE ==================== -->
   <div id="view-exam" class="view">
-    <!-- Top Bar 1: Exam Identity & Utilities -->
-    <header class="exam-top-bar">
-      <div class="exam-brand">
-        <span class="nta-logo-pill">NTA</span>
-        <div class="exam-title-wrap">
-          <span class="exam-name" id="exam-header-title">CUET PG — SCQP09 Computer Science &amp; IT</span>
-        </div>
+    <!-- Single Compact Exam Header Bar -->
+    <header class="exam-sub-bar exam-single-bar">
+      <div class="section-select-wrap">
+        <select id="exam-section-select" class="section-select" aria-label="Filter by subject"></select>
       </div>
-      <div class="exam-top-controls">
-        <button id="btn-header-mark" type="button" class="btn-topbar" title="Mark for Review" aria-label="Mark for Review">
+      <div class="sub-bar-controls">
+        <div class="timer-panel">
+          <span class="timer-label hide-xs">Time Left</span>
+          <span id="exam-timer" class="timer-clock">01:30:00</span>
+          <button id="btn-pause-exam" type="button" class="btn-timer-pause btn-timer-pause-icon" title="Pause or Resume Timer" aria-label="Pause or Resume Timer"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+        </div>
+        <button id="btn-header-mark" type="button" class="btn-subbar" title="Mark for Review" aria-label="Mark for Review">
           <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4.5L16 13H5"/></svg>
           <span class="hide-xs">Mark</span>
         </button>
-        <button id="btn-header-save" type="button" class="btn-topbar" title="Save current answer" aria-label="Save current answer">
-          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        <button id="btn-header-save" type="button" class="btn-subbar" title="Bookmark question to Saved Questions on Dashboard" aria-label="Save question to Dashboard">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
           <span class="hide-xs">Save</span>
         </button>
-        <button id="btn-mobile-palette" type="button" class="btn-topbar btn-topbar-palette" title="Open Question Palette" aria-label="Open Question Palette"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>1/1</span></button>
+        <button id="btn-mobile-palette" type="button" class="btn-subbar btn-topbar-palette" title="Open Question Palette" aria-label="Open Question Palette"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>1/1</span></button>
       </div>
     </header>
-
-    <!-- Top Bar 2: Section Tabs & Countdown Timer -->
-    <div class="exam-sub-bar">
-      <div id="exam-section-tabs" class="section-tabs">
-        <!-- Dynamically populated section pills -->
-      </div>
-      <div class="timer-panel">
-        <span class="timer-label hide-xs">Time Left</span>
-        <span id="exam-timer" class="timer-clock">01:30:00</span>
-        <button id="btn-pause-exam" type="button" class="btn-timer-pause btn-timer-pause-icon" title="Pause or Resume Timer" aria-label="Pause or Resume Timer"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
-      </div>
-    </div>
 
     <!-- Main Split Workspace -->
     <div class="exam-workspace">
@@ -379,6 +384,7 @@
           <div class="sidebar-cand-details" style="flex:1;min-width:0;">
             <div class="cand-name" id="sidebar-cand-name">Candidate</div>
             <div class="cand-roll" id="sidebar-cand-roll">263510004219</div>
+            <div class="cand-paper" id="sidebar-paper-title">SCQP09 — Computer Science &amp; IT</div>
           </div>
           <button id="btn-close-palette-mobile" type="button" class="btn btn-xs btn-outline mobile-only-btn" aria-label="Close Palette">&times; Close</button>
         </div>
@@ -806,6 +812,6 @@ Explanation: Long processes can starve when shorter jobs keep arriving.</code></
   </script>
   <script src="sets/sample-scqp09.js"></script>
   <script src="engine.js?v=1.2.1"></script>
-  <script src="app.js?v=1.2.2"></script>
+  <script src="app.js?v=1.3.0"></script>
 </body>
 </html>
