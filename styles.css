@@ -1250,9 +1250,14 @@ html[data-theme="dark"] .review-stem code { background: #1e293b; color: #e2e8f0;
 .exam-dropdown-menu {
   left: auto !important;
   right: 0 !important;
-  min-width: 210px;
+  min-width: 215px;
   max-width: calc(100vw - 24px);
   z-index: 60;
+}
+.exam-dropdown-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
 }
 .dropdown-font-row {
   display: flex;
