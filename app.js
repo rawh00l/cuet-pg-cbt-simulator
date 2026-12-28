@@ -1405,7 +1405,7 @@
     });
     $("btn-resume-paused")?.addEventListener("click", () => setExamPaused(false));
 
-    $("btn-scratchpad")?.addEventListener("click", () => { closeExamMenu(); openModal("modal-scratchpad"); });
+    $("btn-scratchpad")?.addEventListener("click", () => openModal("modal-scratchpad"));
     $("btn-clear-scratchpad")?.addEventListener("click", () => {
       const sp = $("scratchpad-text");
       if (sp) sp.value = "";
