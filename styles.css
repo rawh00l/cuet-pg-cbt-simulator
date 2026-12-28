@@ -1169,12 +1169,12 @@ html[data-theme="dark"] .dropdown-item:hover { background: var(--surface-sub); c
   .question-action-bar { padding: 8px 10px; gap: 6px; flex-direction: column; align-items: stretch; }
   .action-group-left {
     display: grid;
-    grid-template-columns: 1.35fr 0.75fr 1fr 1fr;
+    grid-template-columns: 1fr 1.4fr;
     gap: 6px;
   }
   .action-group-right {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr;
+    grid-template-columns: 0.9fr 1.4fr 1fr;
     gap: 6px;
   }
   .btn-nta {
@@ -1245,3 +1245,48 @@ html[data-theme="dark"] .review-opt.is-correct { background: rgba(22, 163, 74, 0
 html[data-theme="dark"] .review-opt.is-wrong-pick { background: rgba(220, 38, 38, 0.2); }
 html[data-theme="dark"] .q-stem code,
 html[data-theme="dark"] .review-stem code { background: #1e293b; color: #e2e8f0; }
+
+/* Clean Minimal Exam Options Menu & Timer Controls */
+.exam-dropdown-menu {
+  left: auto !important;
+  right: 0 !important;
+  min-width: 210px;
+  max-width: calc(100vw - 24px);
+  z-index: 60;
+}
+.dropdown-font-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  gap: 10px;
+}
+.dropdown-font-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+}
+.dropdown-font-btns {
+  display: flex;
+  gap: 6px;
+}
+.dropdown-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+.btn-timer-pause-icon {
+  padding: 4px 7px !important;
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html[data-theme="dark"] .dropdown-font-label { color: var(--text); }
+html[data-theme="dark"] .exam-dropdown-menu .dropdown-item:hover { background: var(--surface-sub); }
+@media (max-width: 640px) {
+  .exam-top-bar { padding: 8px 10px; gap: 8px; }
+  .exam-top-controls { gap: 6px; flex-wrap: nowrap; }
+  .question-header-bar { padding: 8px 12px; }
+  .timer-panel { justify-content: flex-end; gap: 8px; width: auto; }
+}

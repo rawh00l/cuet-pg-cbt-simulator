@@ -47,7 +47,7 @@
     }
     const examBtn = $("btn-exam-theme");
     if (examBtn) {
-      examBtn.innerHTML = mode === "dark" ? ICONS.sun : ICONS.moon;
+      examBtn.innerHTML = mode === "dark" ? `${ICONS.sun}<span>Light Theme</span>` : `${ICONS.moon}<span>Dark Theme</span>`;
     }
   }
 
@@ -79,7 +79,8 @@
     const btn = $("btn-pause-exam");
     if (overlay) overlay.classList.toggle("hidden", !state.exam.paused);
     if (btn) {
-      btn.innerHTML = state.exam.paused ? `${ICONS.play}<span>Resume</span>` : `${ICONS.pause}<span>Pause</span>`;
+      btn.innerHTML = state.exam.paused ? ICONS.play : ICONS.pause;
+      btn.setAttribute("title", state.exam.paused ? "Resume Timer" : "Pause Timer");
     }
     persistActiveSession();
   }
@@ -411,13 +412,13 @@
     const resp = ex.responses[idx];
     const selected = ex.draftSelection !== undefined ? ex.draftSelection : resp.selectedIndex;
 
-    $("q-number-label").textContent = `Question No. ${idx + 1} of ${ex.questions.length}`;
+    $("q-number-label").textContent = `Question ${idx + 1} of ${ex.questions.length}`;
     const modePill = $("q-mode-pill");
     if (modePill) {
       const isPrac = Boolean(ex.config?.practiceMode);
-      modePill.classList.remove("hidden", "is-practice");
+      modePill.classList.toggle("hidden", !isPrac);
       modePill.classList.toggle("is-practice", isPrac);
-      modePill.textContent = isPrac ? "Instant Answer" : "Exam Mode";
+      modePill.textContent = "Instant";
     }
     const unsavedPill = $("q-unsaved-pill");
     if (unsavedPill) {
@@ -1303,19 +1304,38 @@
     });
     $("btn-start-exam").addEventListener("click", startNewExam);
 
-    // Live Exam Actions
-    $("btn-save-next").addEventListener("click", handleSaveAndNext);
-    $("btn-save-mark").addEventListener("click", handleSaveAndMark);
-    $("btn-mark-next").addEventListener("click", handleMarkAndNext);
-    $("btn-clear-response").addEventListener("click", handleClearResponse);
-    $("btn-prev-q").addEventListener("click", movePrev);
-    $("btn-next-q").addEventListener("click", moveNext);
-    $("btn-submit-exam").addEventListener("click", openSubmitModal);
-    $("btn-confirm-submit").addEventListener("click", () => finalizeAndSubmitExam(false));
+    // Live Exam Actions (optional chaining keeps removed legacy buttons safe)
+    $("btn-save-next")?.addEventListener("click", handleSaveAndNext);
+    $("btn-save-mark")?.addEventListener("click", handleSaveAndMark);
+    $("btn-mark-next")?.addEventListener("click", handleMarkAndNext);
+    $("btn-clear-response")?.addEventListener("click", handleClearResponse);
+    $("btn-prev-q")?.addEventListener("click", movePrev);
+    $("btn-next-q")?.addEventListener("click", moveNext);
+    $("btn-submit-exam")?.addEventListener("click", openSubmitModal);
+    $("btn-confirm-submit")?.addEventListener("click", () => finalizeAndSubmitExam(false));
 
-    $("btn-question-paper").addEventListener("click", openQuestionPaperModal);
-    $("btn-exam-instructions").addEventListener("click", () => openModal("modal-instructions"));
-    $("btn-toggle-fullscreen").addEventListener("click", () => {
+    // Compact Exam Options Dropdown Menu
+    const examMenuBtn = $("btn-exam-menu");
+    const examMenuDrop = $("exam-menu-dropdown");
+    const closeExamMenu = () => {
+      if (examMenuDrop) examMenuDrop.classList.add("hidden");
+      if (examMenuBtn) examMenuBtn.setAttribute("aria-expanded", "false");
+    };
+    examMenuBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!examMenuDrop) return;
+      const willOpen = examMenuDrop.classList.contains("hidden");
+      examMenuDrop.classList.toggle("hidden", !willOpen);
+      examMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#exam-menu-wrap")) closeExamMenu();
+    });
+
+    $("btn-question-paper")?.addEventListener("click", () => { closeExamMenu(); openQuestionPaperModal(); });
+    $("btn-exam-instructions")?.addEventListener("click", () => { closeExamMenu(); openModal("modal-instructions"); });
+    $("btn-toggle-fullscreen")?.addEventListener("click", () => {
+      closeExamMenu();
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen?.().catch(() => {});
       } else {
@@ -1335,6 +1355,8 @@
       const cur = document.documentElement.getAttribute("data-theme");
       applyTheme(cur === "dark" ? "light" : "dark");
     });
+    // Sync initial label for exam theme button inside Options menu
+    applyTheme(document.documentElement.getAttribute("data-theme") || "light");
     $("btn-font-dec")?.addEventListener("click", () => applyQuestionFontSize(state.qFontPx - 1));
     $("btn-font-inc")?.addEventListener("click", () => applyQuestionFontSize(state.qFontPx + 1));
 
@@ -1343,7 +1365,7 @@
     });
     $("btn-resume-paused")?.addEventListener("click", () => setExamPaused(false));
 
-    $("btn-scratchpad")?.addEventListener("click", () => openModal("modal-scratchpad"));
+    $("btn-scratchpad")?.addEventListener("click", () => { closeExamMenu(); openModal("modal-scratchpad"); });
     $("btn-clear-scratchpad")?.addEventListener("click", () => {
       const sp = $("scratchpad-text");
       if (sp) sp.value = "";
