@@ -402,8 +402,8 @@ html, body {
 .exam-title-wrap { min-width: 0; flex: 1; }
 .exam-name { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .exam-top-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.btn-topbar-palette { display: none; background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.34); }
-#view-exam.palette-hidden .btn-topbar-palette { display: inline-flex; }
+#btn-mobile-palette.btn-topbar-palette { display: none; background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.34); }
+#view-exam.palette-hidden #btn-mobile-palette.btn-topbar-palette { display: inline-flex; }
 #btn-header-mark.is-marked { background: #b46914; border-color: #d97706; color: #fff; }
 #btn-header-save.is-saved { background: #1f6f4a; border-color: #2d8c5f; color: #fff; }
 .question-action-bar-minimal {
@@ -1144,7 +1144,7 @@ html[data-theme="dark"] .dropdown-item:hover { background: var(--surface-sub); c
   .lobby-grid, .instructions-shell, .review-options { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .kpi-grid .kpi-primary { grid-column: 1 / -1; }
-  .btn-topbar-palette { display: inline-flex; }
+  #btn-mobile-palette.btn-topbar-palette { display: inline-flex; }
   .mobile-only-btn { display: inline-flex; }
   .sidebar-collapse-btn { display: none; }
   .exam-sidebar {
